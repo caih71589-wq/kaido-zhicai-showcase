@@ -165,34 +165,58 @@ export default function OpeningEvalModule() {
       {/* ================== 阶段一：深海军蓝开标大厅 ================== */}
       {stage === 'hall' && (
         <div className="hall" style={{ '--i': 2 } as React.CSSProperties}>
-          {/* 巨型金锁（内联 SVG 以精准控制 #shackle 上移开启 600ms，置右下角避开顶部操作栏） */}
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 300 340"
-            aria-hidden="true"
-            className={`obj ${lockOpened ? 'lock-open' : ''}`}
-            style={{ width: '250px', right: '-24px', bottom: '-48px', opacity: 0.16, zIndex: 0 }}
-          >
-            <defs>
-              <linearGradient id="hallLockGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#F1DCA6" />
-                <stop offset=".5" stopColor="#C9A15A" />
-                <stop offset="1" stopColor="#8A6428" />
-              </linearGradient>
-            </defs>
-            <path
-              id="shackle"
-              className="shackle"
-              d="M80 150V100a70 70 0 0 1 140 0v50"
-              fill="none"
-              stroke="url(#hallLockGrad)"
-              strokeWidth="24"
-            />
-            <rect x="40" y="140" width="220" height="180" rx="10" fill="url(#hallLockGrad)" />
-            <rect x="40" y="140" width="220" height="180" rx="10" fill="none" stroke="#7A5A22" strokeWidth="3" />
-            <circle cx="150" cy="220" r="20" fill="#5C4217" />
-            <rect x="144" y="230" width="12" height="46" fill="#5C4217" />
-          </svg>
+          {/* 巨型机械金锁：位于半透明解密方阵后方，插销上提→3D旋转180°→停顿→回转180°→插入锁口→整锁一抖上锁循环 */}
+          <div className={`hall-lock-stage ${lockOpened ? 'is-unlocked' : ''}`} aria-hidden="true">
+            <div className="hall-lock-rig">
+              {/* 后层：可3D旋转180°的黄铜插销（围绕右侧固定脚 x=220 旋转） */}
+              <div className="hall-lock-shackle-wrap">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 380" className="hall-lock-svg">
+                  <defs>
+                    <linearGradient id="hallShackleGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#F8E7B8" />
+                      <stop offset=".45" stopColor="#D3AB60" />
+                      <stop offset="1" stopColor="#8A6428" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M84 190 V120 a68 68 0 0 1 136 0 v102"
+                    fill="none"
+                    stroke="url(#hallShackleGrad)"
+                    strokeWidth="24"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M84 188 V120 a68 68 0 0 1 136 0 v98"
+                    fill="none"
+                    stroke="#FFF4CD"
+                    strokeOpacity=".35"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+
+              {/* 前层：锁体（遮盖插销根部，插销落回时随锁体整体微抖落锁） */}
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 380" className="hall-lock-svg hall-lock-body">
+                <defs>
+                  <linearGradient id="hallLockBodyGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#F3DEA8" />
+                    <stop offset=".48" stopColor="#C9A15A" />
+                    <stop offset="1" stopColor="#7E5B21" />
+                  </linearGradient>
+                </defs>
+                <rect x="42" y="176" width="220" height="178" rx="10" fill="url(#hallLockBodyGrad)" />
+                <rect x="42" y="176" width="220" height="178" rx="10" fill="none" stroke="#6E4E1B" strokeWidth="3" />
+                <rect x="54" y="188" width="196" height="154" rx="5" fill="none" stroke="#FFF4CD" strokeOpacity=".28" strokeWidth="1.5" />
+                {/* 锁孔槽口细节 */}
+                <ellipse cx="84" cy="176" rx="15" ry="4" fill="#4E3611" opacity=".65" />
+                <ellipse cx="220" cy="176" rx="15" ry="4" fill="#4E3611" opacity=".65" />
+                {/* 钥匙孔 */}
+                <circle cx="152" cy="252" r="21" fill="#4E3611" />
+                <path d="M144 260 h16 l4 44 h-24 z" fill="#4E3611" />
+              </svg>
+            </div>
+          </div>
 
           {/* 区域 1：顶部开标实时状态条 */}
           <div
