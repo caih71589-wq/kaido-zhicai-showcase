@@ -260,37 +260,37 @@
 
 .scale-svg .beam {
   transform-origin: 200px 90px;
-  animation: scale-beam-sway 4.6s ease-in-out infinite;
+  animation: scale-beam-sway 1.84s ease-in-out infinite;
   will-change: transform;
 }
 
 .scale-svg .scale-pan-left {
   transform-origin: 60px 90px;
-  animation: scale-pan-level 4.6s ease-in-out infinite;
+  animation: scale-pan-level 1.84s ease-in-out infinite;
   will-change: transform;
 }
 
 .scale-svg .scale-pan-right {
   transform-origin: 340px 90px;
-  animation: scale-pan-level 4.6s ease-in-out infinite;
+  animation: scale-pan-level 1.84s ease-in-out infinite;
   will-change: transform;
 }
 
 @keyframes scale-beam-sway {
   0%, 100% {
-    transform: rotate(calc(var(--scale-bias, 0deg) - 7deg));
+    transform: rotate(calc(var(--scale-bias, 0deg) - 7.5deg));
   }
   50% {
-    transform: rotate(calc(var(--scale-bias, 0deg) + 7deg));
+    transform: rotate(calc(var(--scale-bias, 0deg) + 7.5deg));
   }
 }
 
 @keyframes scale-pan-level {
   0%, 100% {
-    transform: rotate(calc(7deg - var(--scale-bias, 0deg)));
+    transform: rotate(calc(7.5deg - var(--scale-bias, 0deg)));
   }
   50% {
-    transform: rotate(calc(-7deg - var(--scale-bias, 0deg)));
+    transform: rotate(calc(-7.5deg - var(--scale-bias, 0deg)));
   }
 }
 
@@ -332,10 +332,12 @@
 
 .hall > .hall-lock-stage {
   position: absolute;
-  right: 8px;
-  bottom: -24px;
+  right: -82px;
+  bottom: -74px;
   width: 390px;
   height: 353px;
+  transform: rotate(-14deg);
+  transform-origin: 62% 68%;
   pointer-events: none;
   z-index: 0;
   opacity: 0.48;

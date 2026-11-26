@@ -479,7 +479,7 @@ export default function OpeningEvalModule() {
               </button>
             </div>
 
-            {/* 内联天平 SVG：横梁反复左右摇摆，左右托盘随重力反向配平保持水平，并叠加专家分差偏置 */}
+            {/* 内联天平 SVG：使用 userSpaceOnUse 渐变确保横杆与立柱清晰显色，横梁 2.5× 速左右摇摆 + 托盘重力水平配平 */}
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 400 320"
@@ -487,36 +487,54 @@ export default function OpeningEvalModule() {
               className="obj scale-svg"
               style={
                 {
-                  width: '215px',
+                  width: '220px',
                   right: '6px',
-                  top: '-26px',
+                  top: '-24px',
                   filter: 'drop-shadow(10px 14px 16px rgba(21,18,15,.16))',
                   '--scale-bias': `${scaleTiltDeg}deg`,
                 } as React.CSSProperties
               }
             >
               <defs>
-                <linearGradient id="evalScaleGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#F1DCA6" />
-                  <stop offset=".5" stopColor="#C9A15A" />
-                  <stop offset="1" stopColor="#8A6428" />
+                <linearGradient id="evalScaleGrad" gradientUnits="userSpaceOnUse" x1="20" y1="30" x2="380" y2="300">
+                  <stop offset="0" stopColor="#F5E3B3" />
+                  <stop offset=".48" stopColor="#C9A15A" />
+                  <stop offset="1" stopColor="#7A561E" />
                 </linearGradient>
               </defs>
-              <g fill="none" stroke="url(#evalScaleGrad)" strokeWidth="6" strokeLinecap="round">
-                <path d="M200 50v220M140 280h120" />
-                <g id="beam" className="beam">
-                  <path d="M60 90h280" />
-                  <g className="scale-pan scale-pan-left">
-                    <path d="M60 90l-40 100M60 90l40 100" />
-                    <path d="M12 190a48 28 0 0 0 96 0z" fill="url(#evalScaleGrad)" stroke="none" />
-                  </g>
-                  <g className="scale-pan scale-pan-right">
-                    <path d="M340 90l-40 100M340 90l40 100" />
-                    <path d="M292 190a48 28 0 0 0 96 0z" fill="url(#evalScaleGrad)" stroke="none" />
-                  </g>
+              {/* 立柱与底座 */}
+              <g fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2">
+                <rect x="195" y="52" width="10" height="222" rx="3" />
+                <path d="M132 284 h136 l-10 -14 h-116 z" />
+                <circle cx="200" cy="42" r="12" />
+              </g>
+
+              {/* 摇摆横杆 + 重力配平左右托盘 */}
+              <g id="beam" className="beam">
+                {/* 清晰实体黄铜横杆与支点环 */}
+                <path
+                  d="M52 90 L200 83 L348 90 L200 97 Z"
+                  fill="url(#evalScaleGrad)"
+                  stroke="#6E4E1B"
+                  strokeWidth="1.5"
+                />
+                <circle cx="200" cy="90" r="10" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.5" />
+                <circle cx="200" cy="90" r="3.5" fill="#5C4217" />
+                <circle cx="60" cy="90" r="5" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2" />
+                <circle cx="340" cy="90" r="5" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2" />
+
+                {/* 左托盘（围绕左挂点 60,90 反向配平） */}
+                <g className="scale-pan scale-pan-left">
+                  <path d="M60 90 l-40 100 M60 90 l40 100" fill="none" stroke="url(#evalScaleGrad)" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M12 190 a48 28 0 0 0 96 0 z" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2" />
+                </g>
+
+                {/* 右托盘（围绕右挂点 340,90 反向配平） */}
+                <g className="scale-pan scale-pan-right">
+                  <path d="M340 90 l-40 100 M340 90 l40 100" fill="none" stroke="url(#evalScaleGrad)" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M292 190 a48 28 0 0 0 96 0 z" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2" />
                 </g>
               </g>
-              <circle cx="200" cy="44" r="14" fill="url(#evalScaleGrad)" />
             </svg>
           </div>
 
