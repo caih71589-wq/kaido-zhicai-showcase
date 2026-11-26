@@ -1,0 +1,100 @@
+@import "./app.css";
+/* 墨·朱 v0.2 通用组件原语 —— 所有模块共用，禁止在模块内另起炉灶 */
+
+/* 表单：只有下划线，无框无圆角 */
+.field{display:block}
+.field label{display:block;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;font:400 var(--t-base)/1.6 var(--f-body);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line-strong);padding:8px 0;border-radius:0;outline:0;transition:border-color var(--dur)}
+.field input:focus,.field select:focus{border-bottom:2px solid var(--seal);padding-bottom:7px}
+.field input::placeholder{color:var(--ink-3)}
+
+/* Tabs：文字 + 墨线，选中=朱色菱形 */
+.tabs{display:flex;gap:var(--s4);border-bottom:1px solid var(--line)}
+.tabs button{all:unset;cursor:pointer;padding:var(--s3) 0;font:500 var(--t-sm) var(--f-body);letter-spacing:.14em;color:var(--ink-3);position:relative;transition:color var(--dur)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.tabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)}
+.tabs button[aria-selected=true]::before{content:"";position:absolute;right:-10px;top:50%;width:5px;height:5px;background:var(--seal);transform:translateY(-50%) rotate(45deg)}
+
+/* 筛选 Chip：mono 描边，激活=墨底 */
+.chip{font:500 var(--t-xs)/1 var(--f-mono);letter-spacing:.06em;padding:7px 12px;border:1px solid var(--line-strong);background:none;color:var(--ink);cursor:pointer;border-radius:var(--r);transition:all var(--dur) var(--ease)}
+.chip:hover,.chip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+
+/* 状态点（取代彩色胶囊） */
+.dot{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-sm);color:var(--ink-2)}
+.dot::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+.dot.ok::before{background:var(--ok)}.dot.warn::before{background:var(--warn)}.dot.danger::before{background:var(--seal)}.dot.ai::before{background:var(--seal);border-radius:0;transform:rotate(45deg);width:6px;height:6px}
+
+/* 表格：横线账本 */
+.tbl{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+.tbl th{font:500 var(--t-xs)/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:0 var(--s3) var(--s2);border-bottom:1px solid var(--line-strong)}
+.tbl td{padding:var(--s3);border-bottom:1px solid var(--line);vertical-align:baseline}
+.tbl tr:hover td{background:var(--paper-2)}
+.tbl .r{text-align:right}.tbl .best td{background:var(--seal-bg);box-shadow:inset 3px 0 var(--seal)}
+
+/* 进度：1px 线被墨填满 */
+.bar{height:2px;background:var(--line);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width 1.2s var(--ease)}
+.bar.seal i{background:var(--seal)}
+.bar.gold i{background:var(--gold-grad)}
+
+/* 评分/健康度：超大数字仪表 */
+.gauge{font:400 var(--t-hero)/.9 var(--f-display);letter-spacing:-.05em}
+.gauge small{font:500 var(--t-sm) var(--f-mono);letter-spacing:0;color:var(--ink-3);margin-left:6px}
+.gauge.danger{color:var(--seal)}
+
+/* AI 内容：衬线 + 朱色细下划线 + 光标；无渐变无光晕 */
+.ai{font-family:var(--f-display);font-weight:500;line-height:1.9;border-bottom:1px solid var(--seal);padding-bottom:1px}
+.ai.streaming::after{content:"";display:inline-block;width:2px;height:1.1em;margin-left:3px;background:var(--seal);vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.seal.ai-tag::before{content:"AI 拟"}
+
+/* 仿 PDF / A4 纸面 */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line-strong);min-height:560px}
+.split>*+*{border-left:1px solid var(--line-strong)}
+.desk{background:var(--paper-2);padding:var(--s4);overflow:auto}
+.sheet{background:var(--card);max-width:640px;margin:0 auto;padding:var(--s5) var(--s5);box-shadow:0 0 0 1px var(--line),0 24px 40px -24px rgba(21,18,15,.35);font-family:var(--f-display);line-height:2}
+.hl{background:var(--seal-bg);box-shadow:inset 0 -2px var(--seal);transition:background var(--dur)}
+.hl.active{background:rgba(200,50,28,.22)}
+
+/* 时间轴 / 流程 */
+.tl{list-style:none;padding:0 0 0 var(--s4);border-left:1px solid var(--line-strong);margin-left:6px}
+.tl li{position:relative;padding:0 0 var(--s4) var(--s3)}
+.tl li::before{content:"";position:absolute;left:calc(-1 * var(--s4) - 4px);top:9px;width:7px;height:7px;background:var(--paper);border:1px solid var(--ink);transform:rotate(45deg)}
+.tl li.done::before{background:var(--ink)}.tl li.now::before{background:var(--seal);border-color:var(--seal)}
+
+/* 看板泳道 */
+.lanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);border-top:1px solid var(--line-strong)}
+.lane{padding:var(--s3);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s3)}
+.tile{border:1px solid var(--line);background:var(--card);padding:var(--s3);cursor:pointer;transition:all var(--dur) var(--ease)}
+.tile:hover{border-color:var(--ink);transform:translateY(-3px)}
+
+/* 资质证件：缺角证书 */
+.cert{background:var(--card);border:1px solid var(--line-strong);padding:var(--s4);position:relative;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%)}
+.cert::after{content:"";position:absolute;right:0;top:0;border:11px solid var(--paper-2);border-left-color:transparent;border-bottom-color:transparent}
+.cert .seal{position:absolute;right:var(--s3);bottom:var(--s3)}
+
+/* 查重 Diff */
+.diff mark{background:var(--seal-bg);color:var(--seal);box-shadow:inset 0 -1px var(--seal)}
+
+/* 抽屉 / 弹层 / Toast */
+.scrim{position:fixed;inset:0;background:rgba(11,26,46,.45)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,92vw);background:var(--paper);border-left:1px solid var(--ink);padding:var(--s5);animation:drop .5s var(--ease)}
+.toast{position:fixed;left:50%;bottom:var(--s5);transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:14px 24px;font-size:var(--t-sm);letter-spacing:.08em;border-left:3px solid var(--seal)}
+
+/* 开标大厅（深色焦点主题）：给容器加 .hall 即切换整页语义 */
+.hall{--paper:#0B1A2E;--paper-2:#12273F;--card:#12273F;--ink:#F2EEE4;--ink-2:rgba(242,238,228,.7);--ink-3:rgba(242,238,228,.45);--line:rgba(241,220,166,.16);--line-strong:rgba(241,220,166,.5);
+  background:var(--navy);color:var(--ink);position:relative;overflow:hidden}
+.hall::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(241,220,166,.05) 0 1px,transparent 1px 96px),repeating-linear-gradient(0deg,rgba(241,220,166,.04) 0 1px,transparent 1px 96px);pointer-events:none}
+.hall>*{position:relative}
+.hall .btn{border-color:var(--gold);color:var(--gold-hi)}.hall .btn:hover,.hall .btn.primary{background:var(--gold);color:var(--navy)}
+.vault{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1px;background:var(--line)}
+.vault>div{background:var(--navy-2);padding:var(--s4);min-height:140px}
+.vault>div.open{box-shadow:inset 0 2px var(--gold)}
+
+/* 通用物件容器：把 assets/*.svg 作为巨物使用 */
+.obj{position:absolute;pointer-events:none;filter:drop-shadow(30px 40px 40px rgba(0,0,0,.4));animation:spin-in 1.2s var(--ease) both}
+.obj.flat{filter:none;mix-blend-mode:multiply;animation:press .5s var(--ease) .4s both}
+
+/* 演示控制浮窗 */
+.dock{position:fixed;right:var(--s4);bottom:var(--s4);background:var(--ink);color:var(--paper);padding:var(--s3) var(--s4);display:flex;gap:var(--s3);align-items:center;font-size:var(--t-sm);letter-spacing:.1em;border-top:2px solid var(--gold)}
