@@ -38,6 +38,7 @@
     </div>
 
     <section class="hero" style="--i:1">
+      <canvas class="hero-rain" id="hero-rain" aria-hidden="true"></canvas>
       <div class="copy">
         <div class="eyebrow">01 — Opportunity Radar</div>
         <h1>今日商机，<br>总价值 <em>四亿</em> 有余。</h1>
@@ -46,15 +47,27 @@
         <button class="btn primary" data-toast="已定位至主演示项目 PRJ-2026-001，准备进入 AI 读标">开始读标 →</button>
         <button class="btn" style="margin-left:12px" data-scroll="#ledger">查看全部</button>
       </div>
-      <div class="coin mini"><b>标</b></div>
-      <div class="coin">
-        <svg viewBox="0 0 520 520"><defs><path id="c" d="M260 260 m-205 0 a205 205 0 1 1 410 0 a205 205 0 1 1 -410 0"/></defs>
-        <text><textPath href="#c" startOffset="2%">SMARTBID · 智采云 · 诚信投标 · 阳光采购 ·</textPath></text></svg>
-        <b>标</b>
+      <div class="coin mini" aria-hidden="true">
+        <div class="coin-edge e3"></div><div class="coin-edge e2"></div><div class="coin-edge e1"></div>
+        <div class="coin-face front"><b>标</b></div>
+        <div class="coin-face back"><b>标</b></div>
+      </div>
+      <div class="coin" aria-hidden="true">
+        <div class="coin-edge e3"></div><div class="coin-edge e2"></div><div class="coin-edge e1"></div>
+        <div class="coin-face front">
+          <svg viewBox="0 0 520 520"><defs><path id="c-front" d="M260 260 m-205 0 a205 205 0 1 1 410 0 a205 205 0 1 1 -410 0"/></defs>
+          <text><textPath href="#c-front" startOffset="2%">SMARTBID · 智采云 · 诚信投标 · 阳光采购 ·</textPath></text></svg>
+          <b>标</b>
+        </div>
+        <div class="coin-face back">
+          <svg viewBox="0 0 520 520"><defs><path id="c-back" d="M260 260 m-205 0 a205 205 0 1 1 410 0 a205 205 0 1 1 -410 0"/></defs>
+          <text><textPath href="#c-back" startOffset="2%">SMARTBID · 智采云 · 诚信投标 · 阳光采购 ·</textPath></text></svg>
+          <b>标</b>
+        </div>
       </div>
     </section>
 
-    <section class="stats" style="--i:2;margin-top:var(--s4)">
+    <section class="stats" style="--i:2;margin-top:var(--s3)">
       <div class="stat"><span class="eyebrow">本周新增</span><b class="num">128<sup>+12</sup></b><span>公告总量</span></div>
       <div class="stat"><span class="eyebrow">高匹配</span><b class="num">23</b><span>匹配度 ≥ 85%</span></div>
       <div class="stat"><span class="eyebrow">即将截标</span><b class="num">05<sup>72h</sup></b><span>需尽快决策</span></div>
@@ -173,6 +186,99 @@ document.getElementById('dock-reset').addEventListener('click', () => {
   closeDrawer();
   showToast('已重置演示状态');
 });
+
+(() => {
+  const canvas = document.getElementById('hero-rain');
+  const hero = canvas?.parentElement;
+  if (!canvas || !hero) return;
+  const ctx = canvas.getContext('2d');
+  const glyphs = '¥$€£₩0123456789万亿标.%+';
+  const colW = 20;
+  const rowH = 19;
+  let width = 0;
+  let height = 0;
+  let cols = [];
+
+  const pickGlyph = () => glyphs[Math.floor(Math.random() * glyphs.length)];
+
+  function makeCol(maxRows, randomStart) {
+    const len = 10 + Math.floor(Math.random() * 10);
+    return {
+      head: randomStart ? Math.floor(Math.random() * (maxRows + len)) : -Math.floor(Math.random() * 8),
+      speed: 0.35 + Math.random() * 0.55,
+      len,
+      chars: Array.from({ length: maxRows + 24 }, pickGlyph),
+    };
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = hero.clientWidth;
+    height = hero.clientHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.max(1, Math.ceil(width / colW));
+    const maxRows = Math.max(8, Math.ceil(height / rowH) + 2);
+    cols = Array.from({ length: count }, (_, i) => cols[i] || makeCol(maxRows, true));
+  }
+
+  resize();
+  new ResizeObserver(resize).observe(hero);
+
+  function drawFrame(mutate) {
+    ctx.clearRect(0, 0, width, height);
+    ctx.font = '500 13px "JetBrains Mono", monospace';
+    const maxRows = Math.ceil(height / rowH) + 2;
+
+    for (let i = 0; i < cols.length; i++) {
+      const col = cols[i];
+      const headRow = Math.floor(col.head);
+      const x = i * colW + 4;
+
+      for (let k = 0; k < col.len; k++) {
+        const r = headRow - k;
+        if (r < 0 || r >= maxRows) continue;
+        const slot = ((r % col.chars.length) + col.chars.length) % col.chars.length;
+        if (mutate && (k === 0 || Math.random() < 0.14)) {
+          col.chars[slot] = pickGlyph();
+        }
+        const y = r * rowH + 16;
+        if (k === 0) {
+          ctx.fillStyle = 'rgba(241, 220, 166, 0.95)';
+        } else if (k === 1) {
+          ctx.fillStyle = 'rgba(226, 187, 108, 0.78)';
+        } else {
+          const alpha = Math.max(0.06, 0.62 * (1 - k / col.len));
+          ctx.fillStyle = `rgba(201, 161, 90, ${alpha.toFixed(2)})`;
+        }
+        ctx.fillText(col.chars[slot], x, y);
+      }
+
+      if (mutate) {
+        col.head += col.speed;
+        if (headRow - col.len > maxRows) {
+          cols[i] = makeCol(maxRows, false);
+        }
+      }
+    }
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    drawFrame(false);
+    return;
+  }
+
+  let last = 0;
+  function tick(ts) {
+    if (ts - last >= 55) {
+      last = ts;
+      drawFrame(true);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
 </script>
 </body>
 </html>

@@ -128,8 +128,9 @@
 .score-cell.top{border-color:var(--seal);color:var(--seal);font-weight:500}
 
 /* 抽屉 / 弹层 / Toast */
+@keyframes drawer-in{from{transform:translateX(36px)}to{transform:none}}
 .scrim{position:fixed;inset:0;background:rgba(11,26,46,.45);z-index:40}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,92vw);background:var(--paper);border-left:1px solid var(--ink);padding:var(--s5);animation:drop .5s var(--ease);z-index:50;overflow-y:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,92vw);background:#F2EEE4;background-color:var(--paper);opacity:1;border-left:1px solid var(--ink);padding:var(--s5);animation:drawer-in 260ms var(--ease);z-index:50;overflow-y:auto}
 .toast{position:fixed;left:50%;bottom:var(--s5);transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:14px 24px;font-size:var(--t-sm);letter-spacing:.08em;border-left:3px solid var(--seal);z-index:60}
 
 /* 开标大厅（深色焦点主题）：给容器加 .hall 即切换整页语义 */
@@ -148,8 +149,8 @@
 .obj.flat{filter:none;mix-blend-mode:multiply;animation:press .5s var(--ease) .4s both}
 
 /* 演示控制浮窗 */
-.dock{position:fixed;right:var(--s4);bottom:var(--s4);background:var(--ink);color:var(--paper);padding:var(--s3) var(--s4);display:flex;gap:var(--s3);align-items:center;font-size:var(--t-sm);letter-spacing:.1em;border-top:2px solid var(--gold);z-index:30}
-.dock .btn{border-color:rgba(242,238,228,.35);color:var(--paper);padding:8px 14px}
+.dock{position:fixed;right:var(--s4);bottom:var(--s3);background:var(--ink);color:var(--paper);padding:10px 16px;display:flex;gap:var(--s3);align-items:center;font-size:var(--t-xs);letter-spacing:.1em;border-top:2px solid var(--gold);z-index:30}
+.dock .btn{border-color:rgba(242,238,228,.35);color:var(--paper);padding:6px 12px;font-size:var(--t-xs)}
 .dock .btn:hover{background:var(--gold);border-color:var(--gold);color:var(--navy)}
-.dock-panel{position:fixed;right:var(--s4);bottom:82px;width:340px;background:var(--ink);color:var(--paper);border-top:2px solid var(--gold);padding:var(--s4);z-index:30}
+.dock-panel{position:fixed;right:var(--s4);bottom:66px;width:340px;background:var(--ink);color:var(--paper);border-top:2px solid var(--gold);padding:var(--s4);z-index:30}
 @media (max-width:960px){.split,.cols-3,.diff{grid-template-columns:1fr}.split>*+*,.cols-3>*+*,.diff>*+*{border-left:0;border-top:1px solid var(--line-strong)}}
