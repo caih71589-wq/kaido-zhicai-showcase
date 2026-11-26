@@ -1,0 +1,124 @@
+/* 模块专用布局与交互微调（严格遵守 tokens.css 与 DESIGN.md 约束） */
+
+.radar-twin {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: var(--s4);
+  margin-top: var(--s5);
+  align-items: stretch;
+}
+
+.radar-toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--s4);
+  align-items: end;
+  margin-top: var(--s4);
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+
+.radar-row {
+  grid-template-columns: 120px minmax(0, 1fr) 150px 110px 104px auto;
+  align-items: center;
+}
+
+.radar-scan-panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.scan-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--seal);
+  box-shadow: 2px 0 0 var(--ink);
+  animation: sweep-once 800ms var(--ease) forwards;
+  pointer-events: none;
+}
+
+@keyframes sweep-once {
+  from { left: 0; opacity: 1; }
+  to { left: 100%; opacity: 0; }
+}
+
+.match-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.match-popover {
+  display: none;
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: 280px;
+  z-index: 25;
+}
+
+.match-wrap:hover .match-popover,
+.match-wrap:focus-within .match-popover {
+  display: block;
+}
+
+.cert-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+
+.rag-split {
+  display: grid;
+  grid-template-columns: 35fr 65fr;
+  gap: var(--s5);
+  margin-top: var(--s4);
+  align-items: start;
+}
+
+.watermark-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.watermark-overlay {
+  position: absolute;
+  inset: -40%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 36px;
+  align-content: center;
+  justify-items: center;
+  transform: rotate(-24deg);
+  pointer-events: none;
+  color: rgba(200, 50, 28, 0.24);
+  font: 700 14px/1.4 var(--f-display);
+  letter-spacing: 0.14em;
+  user-select: none;
+}
+
+@media (max-width: 1120px) {
+  .radar-twin,
+  .rag-split {
+    grid-template-columns: 1fr;
+  }
+  .cert-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .radar-row {
+    grid-template-columns: 100px minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .radar-toolbar,
+  .cert-grid {
+    grid-template-columns: 1fr;
+  }
+}

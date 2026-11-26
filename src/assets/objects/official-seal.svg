@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><filter id="w"><feTurbulence baseFrequency=".5" numOctaves="3" result="n"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.4" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter><path id="t" d="M 45.5 163 A 86 86 0 1 1 194.5 163"/></defs>
+<g filter="url(#w)" fill="#C8321C" stroke="#C8321C"><circle cx="120" cy="120" r="108" fill="none" stroke-width="6"/><circle cx="120" cy="120" r="100" fill="none" stroke-width="1.5"/>
+<path d="M120 84l9 20h22l-18 13 7 21-20-13-20 13 7-21-18-13h22z" stroke="none"/>
+<text font-family="Noto Serif SC,Songti SC,serif" font-weight="700" font-size="16" letter-spacing="3" stroke="none"><textPath href="#t" startOffset="50%" text-anchor="middle">KaiDo智采招标代理有限公司</textPath></text>
+<text x="120" y="190" text-anchor="middle" font-family="Noto Serif SC,serif" font-weight="700" font-size="16" letter-spacing="6" stroke="none">合规专用章</text></g></svg>

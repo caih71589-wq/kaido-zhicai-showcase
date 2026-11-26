@@ -3,13 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智采云 · 商机雷达</title>
+<title>KaiDo智采 · 商机雷达</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link rel="stylesheet" href="components.css">
 </head>
 <body>
 <div class="shell">
   <aside class="rail">
-    <div class="brand">智采<i>云</i></div>
+    <div class="brand" aria-label="KaiDo智采">
+      <img class="brand-mark" src="assets/logo.svg" alt="KaiDo智采 Logo">
+      <span class="brand-text"><span class="brand-en">KaiDo</span>智<i>采</i></span>
+    </div>
     <nav class="nav">
       <a href="#radar" aria-current="page">商机雷达</a>
       <a href="#ai-reader">AI 智能读标</a>
@@ -32,7 +36,7 @@
           <button class="chip" data-role="expert" data-stamp="评" data-label="评标专家 · 陈" aria-pressed="false">专家</button>
         </div>
         <span class="num">2026.11.26</span>
-        <i>智</i>
+        <i>K</i>
         <span id="role-label">投标经理 · 林</span>
       </div>
     </div>
@@ -56,12 +60,12 @@
         <div class="coin-edge e3"></div><div class="coin-edge e2"></div><div class="coin-edge e1"></div>
         <div class="coin-face front">
           <svg viewBox="0 0 520 520"><defs><path id="c-front" d="M260 260 m-205 0 a205 205 0 1 1 410 0 a205 205 0 1 1 -410 0"/></defs>
-          <text><textPath href="#c-front" startOffset="2%">SMARTBID · 智采云 · 诚信投标 · 阳光采购 ·</textPath></text></svg>
+          <text><textPath href="#c-front" startOffset="1%">KAIDO 智采 · 诚信投标 · 阳光采购 · KAIDO 智采 · 诚信投标 · 阳光采购 ·</textPath></text></svg>
           <b>标</b>
         </div>
         <div class="coin-face back">
           <svg viewBox="0 0 520 520"><defs><path id="c-back" d="M260 260 m-205 0 a205 205 0 1 1 410 0 a205 205 0 1 1 -410 0"/></defs>
-          <text><textPath href="#c-back" startOffset="2%">SMARTBID · 智采云 · 诚信投标 · 阳光采购 ·</textPath></text></svg>
+          <text><textPath href="#c-back" startOffset="1%">KAIDO 智采 · 诚信投标 · 阳光采购 · KAIDO 智采 · 诚信投标 · 阳光采购 ·</textPath></text></svg>
           <b>标</b>
         </div>
       </div>
@@ -151,6 +155,18 @@ document.querySelectorAll('[data-role]').forEach(btn => {
     btn.setAttribute('aria-pressed', 'true');
     stamp.textContent = btn.dataset.stamp;
     roleLabel.textContent = btn.dataset.label;
+  });
+});
+
+document.querySelectorAll('.nav a').forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    const target = link.getAttribute('href');
+    if (target === '#radar') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    showToast(`静态样板仅展示首页；「${link.textContent}」交互请刷新并使用 Vite 工程版 (#/${target?.slice(1)})`);
   });
 });
 

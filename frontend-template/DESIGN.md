@@ -96,7 +96,7 @@ borderRadius:{DEFAULT:'2px'}, boxShadow:{} // 清空阴影
 | `tokens.css` | 颜色/字体/间距/动效 Token（唯一真源） |
 | `app.css` | 外壳（`.shell` / `.rail` / `.nav`）、页头、印章（`.seal`）、按钮、数据区（`.stats`）、账本（`.ledger` / `.row`）、Hero、金币、朱印 |
 | `components.css` | 表单（`.field`）、Tabs、Chip、状态点（`.dot`）、纸面容器（`.panel` / `.popover`）、表格（`.tbl`含 `.best`/`.risk`/`.fixed`）、进度（`.bar`）、Gauge、AI 文本（`.ai`）、分栏（`.split` / `.cols-3` / `.dropzone`）、A4 纸面、高亮（`.hl`）、21项体检方阵（`.matrix-21`）、时间轴（`.tl`）、看板（`.lanes` / `.tile` / `.avatar`）、甘特（`.gantt`）、证件（`.cert`）、Diff（`.diff`）、报价线与评标矩阵（`.quote-track` / `.score-cell`）、抽屉/Toast、`.hall` 开标主题、`.vault`、`.dock` |
-| `assets/*.svg` | 巨物：金币、`stamp-biao`“标”朱印、公章、卷轴、天平（含 `#beam`）、金锁（含 `#shackle`）（语义映射见 00 §2.4） |
+| `assets/*.svg` | 品牌 Logo（`logo.svg`）与巨物：金币、`stamp-biao`“标”朱印、公章、卷轴、天平（含 `#beam`）、金锁（含 `#shackle`）（语义映射见 00 §2.4） |
 | `index.html` / `kit.html` | 门户范例（含 7 模块导航与交互演示） / 全组件与素材交互速查 |
 
 各模块的专属视觉规则见 `modules/0X-*.md` 末尾「视觉设计语言」小节。新增组件须先入 `components.css` 并在 `kit.html` 登记。
