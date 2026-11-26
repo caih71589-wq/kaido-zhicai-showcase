@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 export function Seal({
   children,
@@ -56,7 +57,7 @@ export function Drawer({
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <>
       <div className="scrim" onClick={onClose} />
       <aside className="drawer" role="dialog" aria-modal="true" aria-label={title}>
@@ -79,6 +80,7 @@ export function Drawer({
         </h2>
         {children}
       </aside>
-    </>
+    </>,
+    document.body
   );
 }

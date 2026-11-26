@@ -6,12 +6,12 @@ import { DemoController } from '../components/DemoController';
 
 export const NAV_ITEMS = [
   { path: '/radar', label: '商机雷达', ready: true },
-  { path: '/ai-reader', label: 'AI 智能读标', ready: false },
+  { path: '/ai-reader', label: 'AI 智能读标', ready: true },
   { path: '/bid-writer', label: 'AI 标书编写', ready: false },
-  { path: '/compliance', label: '合规与风控', ready: false },
-  { path: '/opening-eval', label: '开标与评标', ready: false },
+  { path: '/compliance', label: '合规与风控', ready: true },
+  { path: '/opening-eval', label: '开标与评标', ready: true },
   { path: '/knowledge', label: '资质与知识库', ready: true },
-  { path: '/projects', label: '项目全景看板', ready: false },
+  { path: '/projects', label: '项目全景看板', ready: true },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -68,11 +68,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <main className="reveal">
         <div className="top" style={{ '--i': 0 } as React.CSSProperties}>
-          <div className="crumb" style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-            <span>
+          <div className="crumb" style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'nowrap', minWidth: 0 }}>
+            <span style={{ whiteSpace: 'nowrap' }}>
               KaiDo智采 / <b>{currentNav.label}</b>
             </span>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--ink-3)' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
               <span className="eyebrow">演示项目</span>
               <select
                 value={activeProjectId}
@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   color: 'var(--ink)',
                   font: '500 var(--t-sm) var(--f-body)',
                   padding: '2px 4px',
-                  maxWidth: '280px',
+                  maxWidth: '240px',
                 }}
               >
                 {projects.slice(0, 6).map((p) => (
@@ -111,7 +111,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ))}
             </div>
             <span className="num">2026.11.26</span>
-            <i aria-hidden="true">K</i>
+            <i aria-hidden="true" title={`当前视角印章：${roleInfo.stamp}`}>
+              {roleInfo.stamp}
+            </i>
             <span>{roleInfo.label}</span>
           </div>
         </div>

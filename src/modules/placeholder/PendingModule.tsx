@@ -19,11 +19,11 @@ export function PendingModule({
     <section style={{ marginTop: 'var(--s4)' }}>
       <div className="head">
         <div>
-          <div className="eyebrow">{code} — Module Roadmap</div>
+          <div className="eyebrow">{code} — Phase 3 Roadmap</div>
           <h1>{title}</h1>
           <p>{summary}</p>
         </div>
-        <Seal variant="quiet">待开发</Seal>
+        <Seal variant="quiet">三期规划</Seal>
       </div>
 
       <div className="panel" style={{ marginTop: 'var(--s5)' }}>
@@ -32,14 +32,17 @@ export function PendingModule({
         </div>
         <h2 style={{ font: '700 var(--t-xl)/1.4 var(--f-display)', marginBottom: '12px' }}>{activeProject.title}</h2>
         <p style={{ color: 'var(--ink-2)', fontSize: 'var(--t-sm)', marginBottom: '20px' }}>
-          本板块已完成「墨·朱 v0.2」交互与 Mock 接口设计规范（详见 <code>{docPath}</code>），目前优先交付了「板块 01 商机雷达」与「板块 06 资质与知识库」。
+          本板块已完成「墨·朱 v0.2」交互与 Mock 接口设计规范（详见 <code>{docPath}</code>），按项目分期计划留待三期落地。当前一期、二期已完整交付「01 商机雷达」「02 AI 智能读标」「04 合规与风控」「05 开标与评标」「06 资质与知识库」「07 项目全景看板」六大核心板块。
         </p>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-          <button className="btn primary" onClick={() => navigate('/radar')}>
-            返回 01 · 商机雷达
+          <button className="btn primary" onClick={() => navigate(`/ai-reader?projectId=${activeProject.id}`)}>
+            返回 02 · AI 智能读标
           </button>
-          <button className="btn" onClick={() => navigate('/knowledge')}>
-            前往 06 · 资质与知识库
+          <button className="btn" onClick={() => navigate(`/compliance?projectId=${activeProject.id}`)}>
+            继续 04 · 合规与风控 →
+          </button>
+          <button className="btn" onClick={() => navigate('/projects')}>
+            查看 07 · 项目全景看板
           </button>
         </div>
       </div>

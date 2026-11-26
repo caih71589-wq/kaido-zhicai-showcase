@@ -66,3 +66,166 @@ export interface RagChunk {
   vecX: number; // 0..100 for 2D vector scatter
   vecY: number;
 }
+
+/* ===== 板块 02：招标文件 AI 解读 ===== */
+export interface TenderPage {
+  pageNumber: number;
+  chapterTitle: string;
+  paragraphs: { id: string; text: string; clauseId?: string }[];
+}
+
+export interface ParsedClause {
+  id: string;
+  category: 'redline' | 'qualification' | 'scoring';
+  tag: string;
+  scoreGroup?: '商务部分' | '技术部分' | '价格部分';
+  title: string;
+  summary: string;
+  suggestion: string;
+  pageNumber: number;
+  anchorId: string;
+  score?: number;
+  acknowledged?: boolean;
+}
+
+export interface QaPreset {
+  id: string;
+  question: string;
+  answer: string;
+  citationPage: number;
+  anchorId: string;
+}
+
+export interface TenderAnalysisData {
+  projectId: string;
+  fileName: string;
+  totalPages: number;
+  fileSize: string;
+  profile: {
+    budget: string;
+    ceilingPrice: string;
+    deposit: string;
+    depositAccount: string;
+    depositDeadline: string;
+    duration: string;
+    warranty: string;
+    paymentStages: { label: string; pct: number }[];
+    difficultyIndex: string;
+    aiVerdict: string;
+  };
+  pages: TenderPage[];
+  clauses: ParsedClause[];
+  qaPresets: QaPreset[];
+}
+
+/* ===== 板块 04：合规体检与防串标风控 ===== */
+export interface ComplianceRule {
+  id: string;
+  index: number;
+  dimension: '废标红线' | '资质签章' | '报价校验' | '工期质保';
+  title: string;
+  status: 'ok' | 'warn' | 'risk' | 'fixed';
+  diagnosis?: string;
+  fixActionLabel?: string;
+  secondaryAction?: 'knowledge';
+  scoreImpact: number;
+}
+
+export interface CollusionNode {
+  id: string;
+  shortCode: string;
+  bidderName: string;
+  x: number;
+  y: number;
+  flagged?: boolean;
+}
+
+export interface CollusionEdge {
+  from: string;
+  to: string;
+  suspicious: boolean;
+  evidence?: string;
+}
+
+export interface MetadataEvidence {
+  field: string;
+  bidderA: string;
+  bidderC: string;
+  risk: boolean;
+}
+
+export interface DiffComparison {
+  bidderA: string;
+  bidderB: string;
+  overallSimilarity: number;
+  netSimilarity: number;
+  segmentsA: { text: string; matched: boolean; note?: string }[];
+  segmentsB: { text: string; matched: boolean; note?: string }[];
+}
+
+/* ===== 板块 05：远程开标与 AI 评标 ===== */
+export interface BidderVaultItem {
+  id: string;
+  bidderName: string;
+  signInTime: string;
+  cipherHash: string;
+  decrypted: boolean;
+  quotePrice: number; // 万元
+  preliminaryPass: boolean;
+  preliminaryReason?: string;
+  evidenceExcerpt?: string;
+}
+
+export interface EvalCriterion {
+  id: string;
+  name: string;
+  category: '技术' | '商务' | '价格';
+  maxScore: number;
+  aiScores: Record<string, { score: number; reason: string }>;
+  expertScores: Record<string, number>;
+}
+
+export interface OpeningRoomData {
+  projectId: string;
+  lotCode: string;
+  controlPrice: number;
+  blockHeight: string;
+  bidders: BidderVaultItem[];
+  criteria: EvalCriterion[];
+}
+
+/* ===== 板块 07：全流程项目看板 ===== */
+export type PipelineStage = 'evaluating' | 'writing' | 'compliance' | 'opening' | 'archived';
+
+export interface HubTimelineStep {
+  step: string;
+  status: 'done' | 'now' | 'todo';
+  date: string;
+  efficiencyNote?: string;
+}
+
+export interface HubProjectCard {
+  id: string;
+  code: string;
+  title: string;
+  budget: number;
+  stage: PipelineStage;
+  owners: string[];
+  progress: number;
+  complianceScore: number;
+  hasRisk: boolean;
+  startPct: number; // 0..85 甘特条起始位置
+  spanPct: number;  // 10..65 甘特条跨度
+  startDate: string;
+  endDate: string;
+  quickActionLabel: string;
+  quickActionPath: string;
+  timeline: HubTimelineStep[];
+}
+
+export interface DemoScriptStep {
+  index: string;
+  route: string;
+  title: string;
+  talkingPoint: string;
+}

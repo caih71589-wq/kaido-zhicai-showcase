@@ -1,7 +1,19 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { INITIAL_COMPLIANCE_RULES } from '../mock/complianceData';
 import { INITIAL_CERTS } from '../mock/knowledgeData';
+import { INITIAL_OPENING_ROOM_DATA } from '../mock/openingRoomData';
+import { INITIAL_HUB_PROJECTS } from '../mock/projectHubData';
 import { INITIAL_PROJECTS, INITIAL_RADAR_KEYWORDS } from '../mock/projects';
-import type { CertItem, DemoRole, RadarProject } from '../mock/types';
+import type {
+  BidderVaultItem,
+  CertItem,
+  ComplianceRule,
+  DemoRole,
+  EvalCriterion,
+  HubProjectCard,
+  PipelineStage,
+  RadarProject,
+} from '../mock/types';
 
 export interface RouteState {
   path: string;
@@ -13,6 +25,17 @@ function parseHash(): RouteState {
   const [pathPart, searchPart = ''] = raw.split('?');
   const path = pathPart === '/' || !pathPart ? '/radar' : pathPart;
   return { path, query: new URLSearchParams(searchPart) };
+}
+
+function cloneInitialOpening() {
+  return {
+    bidders: INITIAL_OPENING_ROOM_DATA.bidders.map((b) => ({ ...b })),
+    criteria: INITIAL_OPENING_ROOM_DATA.criteria.map((c) => ({
+      ...c,
+      expertScores: { ...c.expertScores },
+      aiScores: { ...c.aiScores },
+    })),
+  };
 }
 
 interface DemoContextValue {
@@ -30,6 +53,26 @@ interface DemoContextValue {
   removeRadarKeyword: (kw: string) => void;
   certs: CertItem[];
   addCert: (cert: CertItem) => void;
+  // Module 02: AI Reader acknowledged redlines
+  acknowledgedClauses: Record<string, boolean>;
+  toggleClauseAck: (clauseId: string) => void;
+  // Module 04: Compliance 21-rule state
+  complianceRules: ComplianceRule[];
+  complianceScore: number;
+  fixComplianceRule: (ruleId: string) => void;
+  // Module 05: Opening Hall & AI Evaluation state
+  openingBidders: BidderVaultItem[];
+  openingCriteria: EvalCriterion[];
+  lockOpened: boolean;
+  openingCountdown: number;
+  setOpeningCountdown: React.Dispatch<React.SetStateAction<number>>;
+  setLockOpened: (open: boolean) => void;
+  markBidderDecrypted: (bidderId: string) => void;
+  updateExpertScore: (criterionId: string, bidderId: string, score: number) => void;
+  // Module 07: Project Lifecycle Hub state
+  hubProjects: HubProjectCard[];
+  moveHubProjectStage: (projectId: string, stage: PipelineStage) => void;
+  // UI feedback & reset
   toast: string | null;
   showToast: (msg: string) => void;
   pulseNavPath: string | null;
@@ -45,6 +88,15 @@ export const ROLE_META: Record<DemoRole, { stamp: string; label: string; chip: s
   expert: { stamp: '评', label: '评标专家 · 陈', chip: '专家' },
 };
 
+const INITIAL_ACK_CLAUSES: Record<string, boolean> = {
+  'cl-red-1': true,
+  'cl-red-3': true,
+  'cl-red-4': true,
+  'cl-red-5': true,
+  'cl-qual-1': true,
+  'cl-qual-2': true,
+};
+
 export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<RouteState>(parseHash);
   const [activeProjectId, setActiveProjectId] = useState<string>('PRJ-2026-001');
@@ -52,10 +104,40 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [projects, setProjects] = useState<RadarProject[]>(INITIAL_PROJECTS);
   const [radarKeywords, setRadarKeywords] = useState<string[]>(INITIAL_RADAR_KEYWORDS);
   const [certs, setCerts] = useState<CertItem[]>(INITIAL_CERTS);
+
+  // Module 02
+  const [acknowledgedClauses, setAcknowledgedClauses] =
+    useState<Record<string, boolean>>(INITIAL_ACK_CLAUSES);
+
+  // Module 04
+  const [complianceRules, setComplianceRules] = useState<ComplianceRule[]>(() =>
+    INITIAL_COMPLIANCE_RULES.map((r) => ({ ...r }))
+  );
+
+  // Module 05
+  const [openingBidders, setOpeningBidders] = useState<BidderVaultItem[]>(
+    () => cloneInitialOpening().bidders
+  );
+  const [openingCriteria, setOpeningCriteria] = useState<EvalCriterion[]>(
+    () => cloneInitialOpening().criteria
+  );
+  const [lockOpened, setLockOpened] = useState(false);
+  const [openingCountdown, setOpeningCountdown] = useState(15);
+
+  // Module 07
+  const [hubProjects, setHubProjects] = useState<HubProjectCard[]>(() =>
+    INITIAL_HUB_PROJECTS.map((p) => ({ ...p, timeline: p.timeline.map((t) => ({ ...t })) }))
+  );
+
   const [toast, setToast] = useState<string | null>(null);
   const [pulseNavPath, setPulseNavPath] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
+
+  const complianceScore = complianceRules.reduce((acc, r) => {
+    if (r.status === 'risk' || r.status === 'warn') return acc - r.scoreImpact;
+    return acc;
+  }, 100);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -158,6 +240,67 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     [showToast]
   );
 
+  const toggleClauseAck = useCallback((clauseId: string) => {
+    setAcknowledgedClauses((prev) => ({ ...prev, [clauseId]: !prev[clauseId] }));
+  }, []);
+
+  const fixComplianceRule = useCallback(
+    (ruleId: string) => {
+      setComplianceRules((prev) => {
+        const next = prev.map((r) => (r.id === ruleId ? { ...r, status: 'fixed' as const } : r));
+        const nextScore = next.reduce((acc, r) => (r.status === 'risk' || r.status === 'warn' ? acc - r.scoreImpact : acc), 100);
+        const hasRemainingRisk = next.some((r) => r.status === 'risk' || r.status === 'warn');
+        setHubProjects((hub) =>
+          hub.map((p) =>
+            p.id === 'PRJ-2026-001'
+              ? { ...p, complianceScore: nextScore, hasRisk: hasRemainingRisk }
+              : p
+          )
+        );
+        return next;
+      });
+      showToast('合规项已自动修正并同步至标书与项目看板');
+    },
+    [showToast]
+  );
+
+  const markBidderDecrypted = useCallback((bidderId: string) => {
+    setOpeningBidders((prev) =>
+      prev.map((b) => (b.id === bidderId ? { ...b, decrypted: true } : b))
+    );
+  }, []);
+
+  const updateExpertScore = useCallback((criterionId: string, bidderId: string, score: number) => {
+    setOpeningCriteria((prev) =>
+      prev.map((c) =>
+        c.id === criterionId
+          ? { ...c, expertScores: { ...c.expertScores, [bidderId]: score } }
+          : c
+      )
+    );
+  }, []);
+
+  const moveHubProjectStage = useCallback(
+    (projectId: string, stage: PipelineStage) => {
+      const stageProgressMap: Record<PipelineStage, number> = {
+        evaluating: 25,
+        writing: 65,
+        compliance: 88,
+        opening: 96,
+        archived: 100,
+      };
+      setHubProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId
+            ? { ...p, stage, progress: Math.max(p.progress, stageProgressMap[stage]) }
+            : p
+        )
+      );
+      showToast('阶段流转成功');
+    },
+    [showToast]
+  );
+
   const triggerNavPulse = useCallback((path: string) => {
     setPulseNavPath(path);
     if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
@@ -170,6 +313,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setCerts(INITIAL_CERTS);
     setActiveProjectId('PRJ-2026-001');
     setRole('bidder');
+    setAcknowledgedClauses(INITIAL_ACK_CLAUSES);
+    setComplianceRules(INITIAL_COMPLIANCE_RULES.map((r) => ({ ...r })));
+    const freshOpening = cloneInitialOpening();
+    setOpeningBidders(freshOpening.bidders);
+    setOpeningCriteria(freshOpening.criteria);
+    setLockOpened(false);
+    setOpeningCountdown(15);
+    setHubProjects(
+      INITIAL_HUB_PROJECTS.map((p) => ({ ...p, timeline: p.timeline.map((t) => ({ ...t })) }))
+    );
     showToast('已重置 KaiDo智采 全部演示状态');
   }, [showToast]);
 
@@ -190,6 +343,21 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         removeRadarKeyword,
         certs,
         addCert,
+        acknowledgedClauses,
+        toggleClauseAck,
+        complianceRules,
+        complianceScore,
+        fixComplianceRule,
+        openingBidders,
+        openingCriteria,
+        lockOpened,
+        openingCountdown,
+        setOpeningCountdown,
+        setLockOpened,
+        markBidderDecrypted,
+        updateExpertScore,
+        hubProjects,
+        moveHubProjectStage,
         toast,
         showToast,
         pulseNavPath,
