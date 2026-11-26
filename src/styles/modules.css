@@ -260,7 +260,38 @@
 
 .scale-svg .beam {
   transform-origin: 200px 90px;
-  transition: transform 500ms var(--ease);
+  animation: scale-beam-sway 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.scale-svg .scale-pan-left {
+  transform-origin: 60px 90px;
+  animation: scale-pan-level 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.scale-svg .scale-pan-right {
+  transform-origin: 340px 90px;
+  animation: scale-pan-level 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes scale-beam-sway {
+  0%, 100% {
+    transform: rotate(calc(var(--scale-bias, 0deg) - 7deg));
+  }
+  50% {
+    transform: rotate(calc(var(--scale-bias, 0deg) + 7deg));
+  }
+}
+
+@keyframes scale-pan-level {
+  0%, 100% {
+    transform: rotate(calc(7deg - var(--scale-bias, 0deg)));
+  }
+  50% {
+    transform: rotate(calc(-7deg - var(--scale-bias, 0deg)));
+  }
 }
 
 .hub-lanes-scroll {
@@ -301,11 +332,10 @@
 
 .hall > .hall-lock-stage {
   position: absolute;
-  left: 50%;
-  top: 90px;
+  right: 8px;
+  bottom: -24px;
   width: 390px;
   height: 353px;
-  transform: translateX(-36%);
   pointer-events: none;
   z-index: 0;
   opacity: 0.48;
@@ -321,9 +351,10 @@
   width: 100%;
   height: 100%;
   perspective: 960px;
-  transform-origin: 36% 70%;
+  transform-origin: 60% 70%;
   filter: drop-shadow(0 24px 32px rgba(0, 0, 0, 0.48));
-  animation: lock-body-jolt 7.2s var(--ease) infinite;
+  /* 与 shackle-cycle 共用精确 7.2s linear 时间轴，保证 75.5% 落锁撞击零偏差同步 */
+  animation: lock-body-jolt 7.2s linear infinite;
   will-change: transform;
 }
 
@@ -343,51 +374,59 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  /* 精确锚定在右侧固定插销腿 x=220/420 (52.381%) 上做 3D 180° 旋开 */
-  transform-origin: 52.381% 46%;
+  /* 精确锚定在左侧长轴固定腿 x=182/420 (43.333%)，向内侧做 3D -180° 旋开 */
+  transform-origin: 43.333% 46%;
   transform-style: preserve-3d;
-  animation: shackle-cycle 7.2s cubic-bezier(0.32, 0.04, 0.24, 1) infinite;
+  animation: shackle-cycle 7.2s linear infinite;
   will-change: transform;
 }
 
 @keyframes shackle-cycle {
   0%, 8% {
     transform: translateY(0) rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  20% {
+  19% {
     transform: translateY(-38px) rotateY(0deg);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.2, 1);
   }
-  36%, 54% {
-    transform: translateY(-38px) rotateY(180deg);
+  35%, 53% {
+    transform: translateY(-38px) rotateY(-180deg);
+    animation-timing-function: cubic-bezier(0.35, 0, 0.2, 1);
   }
-  70% {
+  69%, 71% {
     transform: translateY(-38px) rotateY(0deg);
+    /* 加速下压插入锁口，在 75.5% 瞬间撞底落锁 */
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.9, 0.3);
   }
-  77.5% {
-    transform: translateY(2px) rotateY(0deg);
-  }
-  80%, 100% {
+  75.5%, 100% {
     transform: translateY(0) rotateY(0deg);
   }
 }
 
 @keyframes lock-body-jolt {
-  0%, 76.5% {
+  0%, 75.4% {
     transform: translate3d(0, 0, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
-  78.5% {
-    transform: translate3d(0, 6px, 0) rotate(-1.8deg);
+  /* 75.5% 插销恰好撞底：受向下冲击力带动锁体瞬间下沉并向右侧锁口微倾 */
+  76.6% {
+    transform: translate3d(0, 8px, 0) rotate(1.5deg);
+    animation-timing-function: ease-out;
   }
-  80.5% {
-    transform: translate3d(0, -3px, 0) rotate(1.3deg);
+  78.0% {
+    transform: translate3d(0, -3.5px, 0) rotate(-1.1deg);
+    animation-timing-function: ease-in-out;
   }
-  82.5% {
-    transform: translate3d(0, 2px, 0) rotate(-0.7deg);
+  79.4% {
+    transform: translate3d(0, 2px, 0) rotate(0.55deg);
+    animation-timing-function: ease-in-out;
   }
-  84.5% {
-    transform: translate3d(0, -1px, 0) rotate(0.3deg);
+  80.8% {
+    transform: translate3d(0, -0.8px, 0) rotate(-0.2deg);
+    animation-timing-function: ease-out;
   }
-  86.5%, 100% {
+  82.2%, 100% {
     transform: translate3d(0, 0, 0) rotate(0deg);
   }
 }

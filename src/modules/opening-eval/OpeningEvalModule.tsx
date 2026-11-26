@@ -165,10 +165,10 @@ export default function OpeningEvalModule() {
       {/* ================== 阶段一：深海军蓝开标大厅 ================== */}
       {stage === 'hall' && (
         <div className="hall" style={{ '--i': 2 } as React.CSSProperties}>
-          {/* 巨型机械金锁：位于半透明解密方阵后方，插销上提→3D旋转180°→停顿→回转180°→插入锁口→整锁一抖上锁循环 */}
+          {/* 巨型机械金锁：位于右下角半透明方阵后方，左腿为铰链向内旋开180°避免裁切，插入锁口瞬间触发整锁受迫震动 */}
           <div className={`hall-lock-stage ${lockOpened ? 'is-unlocked' : ''}`} aria-hidden="true">
             <div className="hall-lock-rig">
-              {/* 后层：可3D旋转180°的黄铜插销（围绕右侧固定脚 x=220 旋转） */}
+              {/* 后层：黄铜插销（左腿 x=182 为长轴铰链，右腿 x=318 为短插销脚，上提后向左内侧 3D 旋转 180°） */}
               <div className="hall-lock-shackle-wrap">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 380" className="hall-lock-svg">
                   <defs>
@@ -179,14 +179,14 @@ export default function OpeningEvalModule() {
                     </linearGradient>
                   </defs>
                   <path
-                    d="M84 190 V120 a68 68 0 0 1 136 0 v102"
+                    d="M318 190 V120 a68 68 0 0 0 -136 0 v102"
                     fill="none"
                     stroke="url(#hallShackleGrad)"
                     strokeWidth="24"
                     strokeLinecap="round"
                   />
                   <path
-                    d="M84 188 V120 a68 68 0 0 1 136 0 v98"
+                    d="M318 188 V120 a68 68 0 0 0 -136 0 v98"
                     fill="none"
                     stroke="#FFF4CD"
                     strokeOpacity=".35"
@@ -196,7 +196,7 @@ export default function OpeningEvalModule() {
                 </svg>
               </div>
 
-              {/* 前层：锁体（遮盖插销根部，插销落回时随锁体整体微抖落锁） */}
+              {/* 前层：锁体（位于画布右侧 x=140..360，给左侧留出 180° 旋开空间） */}
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 380" className="hall-lock-svg hall-lock-body">
                 <defs>
                   <linearGradient id="hallLockBodyGrad" x1="0" y1="0" x2="1" y2="1">
@@ -205,15 +205,15 @@ export default function OpeningEvalModule() {
                     <stop offset="1" stopColor="#7E5B21" />
                   </linearGradient>
                 </defs>
-                <rect x="42" y="176" width="220" height="178" rx="10" fill="url(#hallLockBodyGrad)" />
-                <rect x="42" y="176" width="220" height="178" rx="10" fill="none" stroke="#6E4E1B" strokeWidth="3" />
-                <rect x="54" y="188" width="196" height="154" rx="5" fill="none" stroke="#FFF4CD" strokeOpacity=".28" strokeWidth="1.5" />
-                {/* 锁孔槽口细节 */}
-                <ellipse cx="84" cy="176" rx="15" ry="4" fill="#4E3611" opacity=".65" />
-                <ellipse cx="220" cy="176" rx="15" ry="4" fill="#4E3611" opacity=".65" />
+                <rect x="140" y="176" width="220" height="178" rx="10" fill="url(#hallLockBodyGrad)" />
+                <rect x="140" y="176" width="220" height="178" rx="10" fill="none" stroke="#6E4E1B" strokeWidth="3" />
+                <rect x="152" y="188" width="196" height="154" rx="5" fill="none" stroke="#FFF4CD" strokeOpacity=".28" strokeWidth="1.5" />
+                {/* 锁口槽位 */}
+                <ellipse cx="182" cy="176" rx="15" ry="4" fill="#4E3611" opacity=".65" />
+                <ellipse cx="318" cy="176" rx="15" ry="4" fill="#4E3611" opacity=".65" />
                 {/* 钥匙孔 */}
-                <circle cx="152" cy="252" r="21" fill="#4E3611" />
-                <path d="M144 260 h16 l4 44 h-24 z" fill="#4E3611" />
+                <circle cx="250" cy="252" r="21" fill="#4E3611" />
+                <path d="M242 260 h16 l4 44 h-24 z" fill="#4E3611" />
               </svg>
             </div>
           </div>
@@ -479,13 +479,21 @@ export default function OpeningEvalModule() {
               </button>
             </div>
 
-            {/* 内联天平 SVG，#beam 随得分偏移一次 */}
+            {/* 内联天平 SVG：横梁反复左右摇摆，左右托盘随重力反向配平保持水平，并叠加专家分差偏置 */}
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 400 320"
               aria-hidden="true"
               className="obj scale-svg"
-              style={{ width: '215px', right: '6px', top: '-26px', filter: 'drop-shadow(10px 14px 16px rgba(21,18,15,.16))' }}
+              style={
+                {
+                  width: '215px',
+                  right: '6px',
+                  top: '-26px',
+                  filter: 'drop-shadow(10px 14px 16px rgba(21,18,15,.16))',
+                  '--scale-bias': `${scaleTiltDeg}deg`,
+                } as React.CSSProperties
+              }
             >
               <defs>
                 <linearGradient id="evalScaleGrad" x1="0" y1="0" x2="1" y2="1">
@@ -496,15 +504,16 @@ export default function OpeningEvalModule() {
               </defs>
               <g fill="none" stroke="url(#evalScaleGrad)" strokeWidth="6" strokeLinecap="round">
                 <path d="M200 50v220M140 280h120" />
-                <g
-                  id="beam"
-                  className="beam"
-                  style={{ transform: `rotate(${scaleTiltDeg}deg)` }}
-                >
+                <g id="beam" className="beam">
                   <path d="M60 90h280" />
-                  <path d="M60 90l-40 100M60 90l40 100M340 90l-40 100M340 90l40 100" />
-                  <path d="M12 190a48 28 0 0 0 96 0z" fill="url(#evalScaleGrad)" stroke="none" />
-                  <path d="M292 190a48 28 0 0 0 96 0z" fill="url(#evalScaleGrad)" stroke="none" />
+                  <g className="scale-pan scale-pan-left">
+                    <path d="M60 90l-40 100M60 90l40 100" />
+                    <path d="M12 190a48 28 0 0 0 96 0z" fill="url(#evalScaleGrad)" stroke="none" />
+                  </g>
+                  <g className="scale-pan scale-pan-right">
+                    <path d="M340 90l-40 100M340 90l40 100" />
+                    <path d="M292 190a48 28 0 0 0 96 0z" fill="url(#evalScaleGrad)" stroke="none" />
+                  </g>
                 </g>
               </g>
               <circle cx="200" cy="44" r="14" fill="url(#evalScaleGrad)" />
