@@ -33,21 +33,21 @@ export default function ProjectHubModule() {
     <section className="reveal" style={{ marginTop: 'var(--s3)' }}>
       {/* 页头：项目总金额 Hero 数字 + 弹簧拉伸滚动金币堆 + 角色切换 */}
       <div className="head hub-head" style={{ '--i': 1 } as React.CSSProperties}>
-        <div>
+        <div style={{ position: 'relative', zIndex: 2 }}>
           <div className="eyebrow">07 — Project Lifecycle Hub · 招采全生命周期全景看板</div>
           <h1>
             全流程项目<em>全景看板</em>
           </h1>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--s4)', marginTop: 'var(--s3)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--s3)', marginTop: 'var(--s2)', flexWrap: 'wrap' }}>
             <div>
               <div className="eyebrow">在管招采项目总金额</div>
-              <div className="num" style={{ font: '400 clamp(44px, 5vw, 68px)/1 var(--f-display)', marginTop: '4px' }}>
+              <div className="num" style={{ font: '400 clamp(38px, 4.2vw, 60px)/1 var(--f-display)', marginTop: '4px', whiteSpace: 'nowrap' }}>
                 ¥ {totalBudget.toLocaleString('zh-CN')}
                 <span style={{ fontSize: 'var(--t-base)', color: 'var(--seal)', marginLeft: '6px' }}>万</span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
               <Seal>{ROLE_META[role].stamp} · {ROLE_META[role].chip}视角</Seal>
               {(Object.keys(ROLE_META) as DemoRole[]).map((r) => (
                 <button

@@ -451,53 +451,32 @@
   }
 }
 
-/* ===== 板块 07：页头弹簧拉伸滚动金币堆（4.5s 往复循环） ===== */
+/* ===== 板块 07：页头弹簧拉伸滚动金币堆（4.5s 往复循环，上沿与右侧不遮挡，下沿被黑线遮挡，展开30%重合） ===== */
 .hub-head {
   overflow: hidden;
-  padding-right: 456px;
-  min-height: 164px;
+  padding-right: 526px;
+  min-height: 176px;
 }
 
 .hub-coin-stage {
   position: absolute;
-  right: 12px;
-  bottom: 16px;
-  width: 452px;
-  height: 84px;
+  right: 8px;
+  top: 0;
+  bottom: 0;
+  width: 518px;
   pointer-events: none;
   z-index: 1;
-}
-
-.hub-coin-tether {
-  position: absolute;
-  right: 42px;
-  top: 50%;
-  height: 22px;
-  width: 344px;
-  transform-origin: right center;
-  animation: hub-tether-stretch 4.5s linear infinite;
-  will-change: transform, opacity;
 }
 
 .hub-coin {
   position: absolute;
   right: 0;
-  bottom: 0;
-  width: 84px;
-  height: 84px;
+  top: 8px;
+  height: calc(100% + 28px);
+  aspect-ratio: 1;
   animation: hub-coin-spring 4.5s linear infinite;
   animation-delay: var(--delay, 0ms);
   will-change: transform;
-}
-
-.hub-coin-shadow {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: -6px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(21, 18, 15, 0.34), transparent);
 }
 
 .hub-coin-face {
@@ -505,7 +484,7 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  filter: drop-shadow(3px 2px 4px rgba(21, 18, 15, 0.24));
+  filter: drop-shadow(-4px 2px 10px rgba(21, 18, 15, 0.24));
   animation: hub-coin-roll 4.5s linear infinite;
   animation-delay: var(--delay, 0ms);
   will-change: transform;
@@ -517,15 +496,15 @@
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   42% {
-    transform: translate3d(calc(var(--tx) * 1.07), 0, 0);
+    transform: translate3d(calc(var(--shift) * 1.07), 0, 0);
     animation-timing-function: cubic-bezier(0.34, 1.35, 0.64, 1);
   }
   50%, 56% {
-    transform: translate3d(var(--tx), 0, 0);
+    transform: translate3d(var(--shift), 0, 0);
     animation-timing-function: cubic-bezier(0.5, 0.08, 0.26, 1);
   }
   89% {
-    transform: translate3d(calc(var(--tx) * -0.025), 0, 0);
+    transform: translate3d(calc(var(--shift) * -0.025), 0, 0);
     animation-timing-function: ease-out;
   }
   94%, 100% {
@@ -555,32 +534,6 @@
   }
 }
 
-@keyframes hub-tether-stretch {
-  0%, 7% {
-    transform: translateY(-50%) scaleX(0);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  42% {
-    transform: translateY(-50%) scaleX(1.07);
-    opacity: 0.85;
-    animation-timing-function: cubic-bezier(0.34, 1.35, 0.64, 1);
-  }
-  50%, 56% {
-    transform: translateY(-50%) scaleX(1);
-    opacity: 0.72;
-    animation-timing-function: cubic-bezier(0.5, 0.08, 0.26, 1);
-  }
-  89% {
-    transform: translateY(-50%) scaleX(0);
-    opacity: 0;
-  }
-  94%, 100% {
-    transform: translateY(-50%) scaleX(0);
-    opacity: 0;
-  }
-}
-
 @media (max-width: 1100px) {
   .hub-head {
     padding-right: 0;
@@ -588,14 +541,13 @@
   .hub-coin-stage {
     position: relative;
     right: auto;
+    top: auto;
     bottom: auto;
     margin-top: var(--s4);
     margin-left: auto;
-    width: 390px;
-    height: 84px;
-  }
-  .hub-coin {
-    width: 84px;
-    height: 84px;
+    width: 100%;
+    max-width: 420px;
+    height: 140px;
+    overflow: hidden;
   }
 }

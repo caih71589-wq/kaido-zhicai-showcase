@@ -1,11 +1,9 @@
 import { useId } from 'react';
 
 const COINS = [
-  { tx: '-344px', rot: '-324deg', delay: '0ms', z: 5 },
-  { tx: '-258px', rot: '-243deg', delay: '60ms', z: 4 },
-  { tx: '-172px', rot: '-162deg', delay: '120ms', z: 3 },
-  { tx: '-86px', rot: '-81deg', delay: '180ms', z: 2 },
-  { tx: '0px', rot: '0deg', delay: '240ms', z: 1 },
+  { shift: '-140%', rot: '-160deg', delay: '0ms', z: 3 },
+  { shift: '-70%', rot: '-80deg', delay: '75ms', z: 2 },
+  { shift: '0%', rot: '0deg', delay: '150ms', z: 1 },
 ];
 
 export function RollingCoinStack() {
@@ -13,18 +11,6 @@ export function RollingCoinStack() {
 
   return (
     <div className="hub-coin-stage" aria-hidden="true">
-      <div className="hub-coin-tether">
-        <svg viewBox="0 0 336 24" preserveAspectRatio="none" width="100%" height="100%">
-          <path
-            d="M336 12 L326 4 L314 20 L302 4 L290 20 L278 4 L266 20 L254 4 L242 20 L230 4 L218 20 L206 4 L194 20 L182 4 L170 20 L158 4 L146 20 L134 4 L122 20 L110 4 L98 20 L86 4 L74 20 L62 4 L50 20 L38 4 L26 20 L14 4 L0 12"
-            fill="none"
-            stroke="#C9A15A"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-      </div>
       {COINS.map((coin, idx) => {
         const gradId = `kd-hub-g-${uid}-${idx}`;
         const pathId = `kd-hub-c-${uid}-${idx}`;
@@ -34,14 +20,13 @@ export function RollingCoinStack() {
             className="hub-coin"
             style={
               {
-                '--tx': coin.tx,
+                '--shift': coin.shift,
                 '--rot': coin.rot,
                 '--delay': coin.delay,
                 zIndex: coin.z,
               } as React.CSSProperties
             }
           >
-            <div className="hub-coin-shadow" />
             <div className="hub-coin-face">
               <svg viewBox="0 0 200 200" width="100%" height="100%">
                 <defs>
