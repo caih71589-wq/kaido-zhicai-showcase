@@ -11,7 +11,7 @@ body{font:400 var(--t-base)/1.7 var(--f-body);color:var(--ink);-webkit-font-smoo
 .eyebrow{font:500 var(--t-xs)/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
 
 /* —— 外壳 —— */
-.shell{display:grid;grid-template-columns:88px 1fr;min-height:100vh}
+.shell{display:grid;grid-template-columns:88px minmax(0,1fr);min-height:100vh}
 .rail{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:8px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .brand{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
 .brand-mark{width:28px;height:28px;display:block}
@@ -26,7 +26,7 @@ body{font:400 var(--t-base)/1.7 var(--f-body);color:var(--ink);-webkit-font-smoo
 .nav a.pulse::before{content:"";position:absolute;left:-22px;top:50%;width:6px;height:6px;background:var(--seal);transform:translateY(-50%) rotate(45deg);animation:diamond-pulse 900ms var(--ease) 1}
 @keyframes diamond-pulse{0%{box-shadow:0 0 0 0 rgba(200,50,28,.55)}100%{box-shadow:0 0 0 10px rgba(200,50,28,0)}}
 
-main{padding:var(--s5) var(--s6) 96px;max-width:1440px;width:100%}
+main{min-width:0;padding:var(--s5) var(--s6) 96px;max-width:1440px;width:100%}
 
 /* —— 页头：大字编辑式 —— */
 .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line-strong);padding-bottom:var(--s4)}

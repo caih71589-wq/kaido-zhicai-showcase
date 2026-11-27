@@ -90,7 +90,7 @@
 .tl li.done::before{background:var(--ink)}.tl li.now::before{background:var(--seal);border-color:var(--seal)}
 
 /* 看板泳道 */
-.lanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);border-top:1px solid var(--line-strong)}
+.lanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(196px,1fr);border-top:1px solid var(--line-strong)}
 .lane{padding:var(--s3);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s3)}
 .tile{border:1px solid var(--line);background:var(--card);padding:var(--s3);cursor:pointer;transition:all var(--dur) var(--ease)}
 .tile:hover{border-color:var(--ink);transform:translateY(-3px)}

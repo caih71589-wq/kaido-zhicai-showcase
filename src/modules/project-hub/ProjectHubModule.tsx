@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import coinUrl from '../../assets/objects/coin.svg';
 import { Drawer, Seal } from '../../components/ui';
 import { ROLE_META, useDemo } from '../../context/DemoContext';
 import { PIPELINE_STAGES } from '../../mock/projectHubData';
 import type { DemoRole, HubProjectCard, PipelineStage } from '../../mock/types';
+import { RollingCoinStack } from './RollingCoinStack';
 
 type HubView = 'kanban' | 'gantt';
 
@@ -31,16 +31,8 @@ export default function ProjectHubModule() {
 
   return (
     <section className="reveal" style={{ marginTop: 'var(--s3)' }}>
-      {/* 页头：项目总金额 Hero 数字 + 金币巨物 + 角色切换 */}
-      <div
-        className="head"
-        style={{
-          '--i': 1,
-          overflow: 'hidden',
-          paddingRight: '240px',
-          minHeight: '160px',
-        } as React.CSSProperties}
-      >
+      {/* 页头：项目总金额 Hero 数字 + 弹簧拉伸滚动金币堆 + 角色切换 */}
+      <div className="head hub-head" style={{ '--i': 1 } as React.CSSProperties}>
         <div>
           <div className="eyebrow">07 — Project Lifecycle Hub · 招采全生命周期全景看板</div>
           <h1>
@@ -71,14 +63,8 @@ export default function ProjectHubModule() {
           </div>
         </div>
 
-        {/* 右上出血金币巨物 */}
-        <img
-          src={coinUrl}
-          alt=""
-          aria-hidden="true"
-          className="obj"
-          style={{ width: '248px', right: '-34px', top: '-46px', opacity: 0.92 }}
-        />
+        {/* 右侧弹簧拉伸滚动金币堆（4.5s 循环向左滚出再收回重叠） */}
+        <RollingCoinStack />
       </div>
 
       {/* 视图切换 Tabs */}
