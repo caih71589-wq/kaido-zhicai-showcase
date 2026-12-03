@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import complianceGlanceUrl from '../../assets/objects/compliance-glance.png';
 import officialSealUrl from '../../assets/objects/official-seal.svg';
 import { Dot, Seal } from '../../components/ui';
 import { useDemo } from '../../context/DemoContext';
@@ -119,7 +120,7 @@ export default function ComplianceModule() {
   return (
     <section className="reveal" style={{ marginTop: 'var(--s3)' }}>
       {/* 页头 */}
-      <div className="head" style={{ '--i': 1 } as React.CSSProperties}>
+      <div className="head compliance-head" style={{ '--i': 1 } as React.CSSProperties}>
         <div>
           <div className="eyebrow">04 — Compliance & Anti-Collusion · 合规体检与风控</div>
           <h1>
@@ -129,10 +130,15 @@ export default function ComplianceModule() {
             当前关联项目：{activeProject.title}（{activeProject.code}）。标前 21 项实质性排雷 + 标后元数据与双栏查重稽核。
           </p>
         </div>
-        <div className="head-actions">
-          <button className="btn" onClick={() => navigate('/opening-eval')}>
-            进入开标大厅 →
-          </button>
+        <div className="compliance-head-right">
+          <div className="head-actions">
+            <button className="btn" onClick={() => navigate('/opening-eval')}>
+              进入开标大厅 →
+            </button>
+          </div>
+          <div className="compliance-head-art">
+            <img src={complianceGlanceUrl} alt="惊鸿一瞥 · 合规稽核插画" />
+          </div>
         </div>
       </div>
 
