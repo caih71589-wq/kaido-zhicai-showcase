@@ -13,11 +13,11 @@ KaiDo智采 v1.0 交互引导 Demo（零外部依赖，双击离线运行）
 1. 全局灰盒总管（登录后顶栏右上显示「灰盒查验」抽屉，可全量切镜查验）：
    - 企业员工登录：企业代码 ROOT00  /  工号 root  /  密码 Root@2026#qa
    - 或 密码登录：  +86 13999999999  /  密码 Root@2026#qa
-2. 触发 3D 立方体归属定格与背景切换测试（输入即联动，清空恢复循环体旋转）：
-   - 投标企业（投 · 海军蓝）：企业代码 HXZL01（工号 root-bidder）或手机号 13800000001
-   - 招标代理（招 · 松烟绿）：企业代码 ZHZB01（工号 root-agency）或手机号 13800000002
-   - 评标专家（评 · 檀褐）：  手机号 13800000003（密码 Kaido@2026）
-   - 系统后台三员分立：       企业代码 SYS000（工号 root-admin，密码 Root@2026#qa）
+2. 默认测试账户（输入账户即联动中央三角 3D 轨迹与背景色，登录后直进对应工作台）：
+   - 投标企业（投 · 海军蓝）：11111111  /  密码 123456abc
+   - 招标代理（招 · 松烟绿）：22222222  /  密码 123456abc
+   - 评标专家（评 · 檀褐）：  33333333  /  密码 123456abc
+   - 兼容企业员工测试：HXZL01（bidder）、ZHZB01（agency）、SYS000（后台）
 ================================================================================
 -->
 <style>
@@ -66,19 +66,20 @@ KaiDo智采 v1.0 交互引导 Demo（零外部依赖，双击离线运行）
   --ease: cubic-bezier(.22,1,.36,1);
   --dur: 320ms;
 
-  /* 登录视口锁屏与几何参数 */
+  /* 登录视口锁屏与几何参数（1.8x 放射旋转系统） */
   --split-x: 43%;
-  --cube-size: 188px;
-  --cube-half: 94px;
-  --auth-pad-left: 126px;
+  --triad-size: 498px;
+  --seal-size: 100px;
+  --core-size: 76px;
+  --auth-pad-left: 248px;
   --auth-fit-scale: 1;
 }
 
 @media (min-width: 1600px) and (min-height: 900px) {
-  :root { --split-x: 44%; --cube-size: 212px; --cube-half: 106px; --auth-pad-left: 142px; }
+  :root { --split-x: 44%; --triad-size: 562px; --seal-size: 112px; --core-size: 82px; --auth-pad-left: 276px; }
 }
 @media (max-width: 1279px), (max-height: 760px) {
-  :root { --split-x: 40%; --cube-size: 156px; --cube-half: 78px; --auth-pad-left: 104px; }
+  :root { --split-x: 40%; --triad-size: 404px; --seal-size: 86px; --core-size: 64px; --auth-pad-left: 204px; }
 }
 
 [data-ws="bidder"] { --ws-focus: var(--ws-bidder); }
@@ -179,9 +180,13 @@ button, input, select { font: inherit; color: inherit; }
 .dial-input {
   width: 100%; height: 46px; padding: 0 22px 0 10px; background: var(--paper-2);
   border: 1px solid var(--field-line); border-right: 0; border-radius: var(--r) 0 0 var(--r);
-  font: 500 14px var(--f-mono); color: var(--ink); cursor: text;
+  font: 500 16px/1.2 var(--f-mono); letter-spacing: 0; font-variant-numeric: tabular-nums;
+  color: var(--ink); caret-color: var(--ink); cursor: text;
 }
-.dial-input:focus { outline: none; border-color: var(--ink); background: var(--field-bg); }
+.dial-input:focus {
+  outline: none; border-color: var(--ink); background: var(--field-bg);
+  font: 500 16px/1.2 var(--f-mono); letter-spacing: 0;
+}
 .dial-caret { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--ink-3); pointer-events: none; }
 .phone-combo .field { border-radius: 0 var(--r) var(--r) 0; flex: 1; }
 
@@ -239,7 +244,7 @@ button, input, select { font: inherit; color: inherit; }
 .tab-btn[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); }
 
 /* ============================================================================
-   1. 严格单屏锁定的认证布局 AuthLayout + 鎏金货币雨 + 蓝黄交界 3D 魔方立方体
+   1. 严格单屏锁定的认证布局 AuthLayout + 鎏金货币雨 + 蓝黄交界 120° 固定槽位三角 3D 轨迹
    ============================================================================ */
 .auth-layout {
   position: relative; width: 100vw; height: 100dvh; max-height: 100dvh; overflow: hidden;
@@ -256,128 +261,112 @@ button, input, select { font: inherit; color: inherit; }
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: repeating-linear-gradient(90deg, rgba(241,220,166,.055) 0 1px, transparent 1px 96px);
 }
-/* 货币变化鎏金特效（z-index: 1，严格位于 3D 立方体下层） */
+/* 货币变化鎏金特效（z-index: 1，严格位于中央 120° 三角组件下层） */
 .auth-gold-rain {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: .72;
   mask-image: radial-gradient(ellipse 85% 85% at 62% 58%, #000 45%, rgba(0,0,0,.35) 100%);
   -webkit-mask-image: radial-gradient(ellipse 85% 85% at 62% 58%, #000 45%, rgba(0,0,0,.35) 100%);
 }
-.auth-top-copy { position: relative; z-index: 5; max-width: 440px; }
+.auth-top-copy { position: relative; z-index: 5; max-width: none; }
 .auth-logo-row { display: flex; align-items: center; gap: 12px; }
 .auth-logo-name { font: 900 22px/1 var(--f-display); letter-spacing: .08em; color: var(--on-focus); }
 .auth-logo-name .en { font-family: var(--f-mono); font-size: 17px; font-weight: 500; margin-right: 4px; }
 .auth-logo-name i { font-style: normal; color: var(--seal); }
 .auth-slogan {
   margin-top: clamp(28px, 5.2vh, 64px);
-  font: 900 clamp(30px, 3.1vw, 46px)/1.32 var(--f-display); letter-spacing: .03em; color: var(--on-focus);
+  font: 900 clamp(22px, 2.3vw, 40px)/1.36 var(--f-display); letter-spacing: .02em; color: var(--on-focus);
   text-shadow: 0 2px 18px rgba(0,0,0,.28);
 }
+.auth-slogan .slogan-line { display: block; white-space: nowrap; }
 .auth-slogan em { font-style: normal; background: var(--gold-grad); -webkit-background-clip: text; color: transparent; }
 
-/* ---- 蓝黄交界正中心：真 3D 魔方立方体（以中心 K 为圆心，z-index: 20 位于鎏金雨之上） ---- */
-.cube-anchor {
+/* ---- 蓝黄交界正中心：以圆心 K 向外放射三条线的 3D 旋转系统（仅保留旋转轨迹与三条放射线） ---- */
+.triad-anchor {
   position: absolute; left: var(--split-x); top: 50%; transform: translate(-50%, -50%);
-  z-index: 20; width: var(--cube-size); height: var(--cube-size);
-  perspective: 1100px; pointer-events: none;
+  z-index: 20; width: var(--triad-size); height: var(--triad-size);
+  pointer-events: none; user-select: none;
 }
-/* 中心柔和底座光晕 */
-.cube-anchor::before {
-  content: ""; position: absolute; inset: -24%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(201,161,90,.22) 0%, rgba(201,161,90,.06) 48%, transparent 72%);
+.triad-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
 }
-.tri-cube {
-  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
-  transition: transform 780ms cubic-bezier(.22,1,.36,1);
+.triad-core, .triad-node {
+  position: absolute; left: 0; top: 0; transform-origin: center center;
+  will-change: transform, opacity, filter; pointer-events: none;
+  display: grid; place-items: center;
 }
-.tri-cube.spinning {
-  animation: cube-rubik-orbit 15s cubic-bezier(.45,.05,.25,1) infinite;
+.triad-core {
+  width: var(--core-size); height: var(--core-size);
+  z-index: 15;
+  padding: 2px; border-radius: 2px;
+  background: rgba(242,238,228,.96);
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 0 18px rgba(241,220,166,.35), 0 4px 14px rgba(11,26,46,.22);
 }
-/* 魔方式三轴体旋转（正方体立体翻滚，非二维圆转） */
-@keyframes cube-rubik-orbit {
-  0%   { transform: rotateX(-20deg) rotateY(-28deg) rotateZ(0deg); }
-  18%  { transform: rotateX(-20deg) rotateY(62deg)  rotateZ(0deg); }
-  34%  { transform: rotateX(70deg)  rotateY(62deg)  rotateZ(0deg); }
-  52%  { transform: rotateX(70deg)  rotateY(152deg) rotateZ(90deg); }
-  70%  { transform: rotateX(-20deg) rotateY(152deg) rotateZ(90deg); }
-  86%  { transform: rotateX(-20deg) rotateY(242deg) rotateZ(0deg); }
-  100% { transform: rotateX(-20deg) rotateY(332deg) rotateZ(0deg); }
+.triad-core svg { width: 100%; height: 100%; display: block; }
+.triad-node {
+  width: var(--seal-size); height: var(--seal-size);
+  transition: filter 120ms linear;
 }
-/* 归属确定态：平滑体旋转定格，使对应「投/招/评」面精确朝向正左侧（-28° Y, -12° X） */
-.tri-cube.lock-bidder { transform: rotateX(-12deg) rotateY(-28deg) rotateZ(0deg); }
-.tri-cube.lock-agency { transform: rotateX(-12deg) rotateY(-118deg) rotateZ(0deg); }
-.tri-cube.lock-expert { transform: rotateX(-12deg) rotateY(62deg) rotateZ(0deg); }
+.triad-node svg {
+  width: 100%; height: 100%; display: block;
+  filter: drop-shadow(0 6px 14px rgba(11,26,46,.28));
+}
+.triad-node::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 4px;
+  border: 1.5px solid var(--gold-hi);
+  box-shadow: 0 0 18px rgba(241,220,166,.45), inset 0 0 10px rgba(201,161,90,.18);
+  opacity: 0; transform: scale(0.92);
+  transition: opacity 280ms var(--ease), transform 280ms var(--ease);
+}
+.triad-node[data-ws="expert"]::after { border-radius: 50%; }
+.triad-node.is-active::after { opacity: 1; transform: scale(1); }
 
-/* 立方体 6 个立体面（带 3×3 魔方黄铜金分格线） */
-.cube-face {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  border: 1.5px solid rgba(201,161,90,.78);
-  background-size: 33.333% 33.333%;
-  box-shadow: inset 0 0 22px rgba(0,0,0,.35);
-  backface-visibility: visible;
-}
-.cube-face::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgba(201,161,90,.24) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(201,161,90,.24) 1px, transparent 1px);
-  background-size: 33.333% 33.333%;
-}
-.cube-face.f-bidder { background-color: rgba(11,26,46,.82); }
-.cube-face.f-agency { background-color: rgba(16,38,31,.82); }
-.cube-face.f-expert { background-color: rgba(42,28,21,.82); }
-.cube-face.is-active {
-  border: 2px solid var(--gold-hi);
-  box-shadow: inset 0 0 28px rgba(201,161,90,.28), 0 0 24px rgba(201,161,90,.25);
-}
-
-.cube-face.front  { transform: translateZ(var(--cube-half)); }
-.cube-face.back   { transform: rotateY(180deg) translateZ(var(--cube-half)); }
-.cube-face.right  { transform: rotateY(90deg) translateZ(var(--cube-half)); }
-.cube-face.left   { transform: rotateY(-90deg) translateZ(var(--cube-half)); }
-.cube-face.top    { transform: rotateX(90deg) translateZ(var(--cube-half)); }
-.cube-face.bottom { transform: rotateX(-90deg) translateZ(var(--cube-half)); }
-
-.cube-face-inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.cube-face-sub { font: 500 10px/1 var(--f-mono); letter-spacing: .22em; color: var(--gold-hi); opacity: .9; }
-
-/* 立方体圆心 K 晶核（十字正交平面，保证任意角度均以 K 为圆心） */
-.cube-core { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; transform-style: preserve-3d; }
-.cube-core-plane {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  background: rgba(242,238,228,.92); border: 1.5px solid var(--gold);
-  box-shadow: 0 0 18px rgba(241,220,166,.35);
-}
-.cube-core-plane.p2 { transform: rotateY(90deg); }
-.cube-core-plane.p3 { transform: rotateX(90deg); }
-
-/* 右栏表单区（严格锁死单屏 + 左侧安全避让立方体） */
+/* 右栏表单区（严格锁死单屏 + 放大表单并上下各缩减 1/2 留白） */
 .auth-main {
   position: relative; height: 100dvh; overflow: hidden;
   display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  padding: clamp(18px, 3vh, 32px) clamp(24px, 3vw, 48px) clamp(14px, 2vh, 22px) var(--auth-pad-left);
+  padding: clamp(9px, 1.5vh, 16px) clamp(24px, 3vw, 48px) clamp(7px, 1vh, 11px) var(--auth-pad-left);
 }
 .auth-fit-stage {
-  width: 100%; max-width: 420px; margin: auto 0;
+  width: 100%; max-width: 486px; margin: auto 0;
   transform: scale(var(--auth-fit-scale)); transform-origin: center center;
 }
-.auth-box h2 { font: 900 clamp(24px, 2.2vw, 28px)/1.2 var(--f-display); margin-top: 6px; }
-.auth-sub { margin-top: 6px; font-size: var(--t-sm); color: var(--ink-2); margin-bottom: 18px; }
+.auth-box h2 { font: 900 clamp(30px, 2.7vw, 36px)/1.18 var(--f-display); margin-top: 8px; }
+.auth-sub { margin-top: 8px; font-size: 15px; color: var(--ink-2); margin-bottom: 24px; }
 .auth-sub a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 1px; cursor: pointer; }
 .auth-sub a:hover { color: var(--seal); border-color: var(--seal); }
-.auth-row-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-size: var(--t-sm); color: var(--ink-2); }
+.auth-box .tabs { gap: 28px; margin-bottom: 24px; }
+.auth-box .tab-btn { height: 46px; font-size: 16px; }
+.auth-box .field-group { margin-bottom: 18px; }
+.auth-box .field-label { font-size: 14.5px; margin-bottom: 8px; }
+.auth-box .field, .auth-box .dial-input { height: 54px; font-size: 16px; line-height: 1.2; }
+.auth-box .dial-input, .auth-box .dial-input:focus { font: 500 16px/1.2 var(--f-mono); letter-spacing: 0; }
+.auth-box .dial-input-wrap { width: 92px; }
+.auth-box .field-eye { width: 46px; height: 48px; }
+.auth-box .field.error { border-color: var(--seal); box-shadow: 0 0 0 1px var(--seal); }
+.auth-box .field.valid { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
+.auth-box .btn.lg { height: 56px; font-size: 17px; }
+.auth-box .auth-secondary-grid .btn { height: 48px; font-size: 14.5px; }
+.auth-row-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; font-size: 14.5px; color: var(--ink-2); }
 .check-inline { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
-.check-inline input { width: 14px; height: 14px; accent-color: var(--ink); }
-.auth-divider { display: flex; align-items: center; gap: 14px; margin: 18px 0 14px; color: var(--ink-3); font: 500 11px var(--f-mono); }
+.check-inline input { width: 15px; height: 15px; accent-color: var(--ink); }
+.auth-divider { display: flex; align-items: center; gap: 14px; margin: 24px 0 18px; color: var(--ink-3); font: 500 12px var(--f-mono); }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.auth-secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.auth-foot { width: 100%; max-width: 420px; text-align: center; font-size: 11px; color: var(--ink-3); flex-shrink: 0; }
+.auth-secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.auth-foot { width: 100%; max-width: 486px; text-align: center; font-size: 12px; color: var(--ink-3); flex-shrink: 0; }
 
 /* 紧凑密度态（小屏自动启用） */
-.auth-layout[data-density="compact"] .field { height: 42px; font-size: 14px; }
-.auth-layout[data-density="compact"] .dial-input { height: 42px; }
-.auth-layout[data-density="compact"] .field-group { margin-bottom: 10px; }
+.auth-layout[data-density="compact"] .auth-box .field,
+.auth-layout[data-density="compact"] .auth-box .dial-input,
+.auth-layout[data-density="compact"] .auth-box .dial-input:focus { height: 44px; font: 500 14.5px/1.2 var(--f-mono); letter-spacing: 0; }
+.auth-layout[data-density="compact"] .auth-box .field { font-family: var(--f-body); font-weight: 400; }
+.auth-layout[data-density="compact"] .auth-box .field-eye { width: 40px; height: 38px; }
+.auth-layout[data-density="compact"] .auth-box .field-group { margin-bottom: 10px; }
 .auth-layout[data-density="compact"] .auth-sub { margin-bottom: 12px; }
-.auth-layout[data-density="compact"] .tabs { margin-bottom: 12px; }
+.auth-layout[data-density="compact"] .auth-box .tabs { margin-bottom: 12px; }
+.auth-layout[data-density="compact"] .auth-box .btn.lg { height: 48px; font-size: 15.5px; }
+.auth-layout[data-density="compact"] .auth-row-between { margin-bottom: 14px; }
+.auth-layout[data-density="compact"] .auth-divider { margin: 14px 0 12px; }
 
 /* 空间选择卡片 & 企业开通步骤 */
 .ws-card {
@@ -389,12 +378,21 @@ button, input, select { font: inherit; color: inherit; }
 .ws-card:hover { padding-left: 26px; background: var(--paper-2); border-color: var(--ink); }
 .ws-card h3 { font: 700 16px/1.3 var(--f-display); }
 .ws-card p { font-size: 12px; color: var(--ink-2); margin-top: 3px; }
-.step-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 16px; }
-.step-item { border-top: 2px solid var(--line); padding-top: 6px; font: 500 11px var(--f-mono); color: var(--ink-3); }
+.step-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 18px; }
+.step-item { border-top: 2px solid var(--line); padding-top: 6px; font: 500 12px var(--f-mono); color: var(--ink-3); }
 .step-item.active { border-color: var(--ink); color: var(--ink); }
 .step-item.done { border-color: var(--ok); color: var(--ok); }
-.type-card { border: 1px solid var(--line); background: var(--card); padding: 11px 14px; margin-bottom: 8px; cursor: pointer; border-radius: var(--r); display: flex; justify-content: space-between; align-items: center; }
-.type-card.selected { border-color: var(--ink); background: var(--paper-2); }
+.type-card {
+  border: 1px solid var(--line); background: var(--card); padding: 16px 18px; margin-bottom: 10px;
+  cursor: pointer; border-radius: var(--r); display: flex; align-items: center;
+  transition: background 200ms var(--ease), border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+.type-card:hover { border-color: rgba(21,18,15,.48); background: #EFEADF; }
+.type-card.selected {
+  border: 1.5px solid var(--ink);
+  background: #DFD6C2;
+  box-shadow: inset 4px 0 0 var(--ink);
+}
 
 /* ============================================================================
    2. 工作台外壳 WorkspaceShell（含 Root 灰盒查验右上抽屉，无底部条）
@@ -509,8 +507,8 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 960px) {
   .auth-layout { grid-template-columns: 1fr; grid-template-rows: 116px minmax(0, 1fr); }
   .auth-brand { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; }
-  .auth-slogan { margin-top: 6px; font-size: 20px; }
-  .cube-anchor { left: calc(100% - 66px); top: 58px; --cube-size: 82px; --cube-half: 41px; }
+  .auth-slogan { margin-top: 6px; font-size: 18px; }
+  .triad-anchor { left: calc(100% - 76px); top: 68px; --triad-size: 132px; --seal-size: 32px; --core-size: 24px; }
   .auth-main { height: auto; padding: 16px 20px 14px; }
   .shell { grid-template-columns: 1fr; }
   .rail { position: static; height: auto; flex-direction: row; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -520,7 +518,6 @@ button, input, select { font: inherit; color: inherit; }
   .stats, .split-2, .split-3 { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tri-cube.spinning { animation: none !important; transform: rotateX(-16deg) rotateY(-28deg); }
   * { transition: none !important; }
 }
 </style>
@@ -681,23 +678,30 @@ function isValidUSCC(code) {
   return CHARS[(31 - (sum % 31)) % 31] === code[17];
 }
 
+// 默认三类测试账户（密码统一 123456abc）
+const TEST_ACCOUNTS = {
+  '11111111': { pwd: '123456abc', ws: 'bidder', name: '投标测试员', empNo: 'T0001', role: 'B_ADMIN', roleLabel: '企业管理员', orgName: '华信智联科技有限公司' },
+  '22222222': { pwd: '123456abc', ws: 'agency', name: '招采测试员', empNo: 'T0002', role: 'A_ADMIN', roleLabel: '代理管理员', orgName: '正衡招标代理有限公司' },
+  '33333333': { pwd: '123456abc', ws: 'expert', name: '评标测试专家', empNo: 'T0003', role: 'E_EXPERT', roleLabel: '评标专家', orgName: '评标专家个人空间' },
+};
+
 function validatePhone(dialCode, digits) {
-  const rule = DIAL_CODES.find(d => d.code === dialCode) || { min: 6, max: 15, zh: '国际号码' };
   if (!digits) return { ok: false, state: 'empty', msg: '' };
-  if (digits.length < rule.min) return { ok: false, state: 'err', msg: `${rule.zh}需输入 ${rule.min}${rule.min===rule.max?'':'–'+rule.max} 位数字（当前 ${digits.length} 位）` };
-  if (digits.length > rule.max) return { ok: false, state: 'err', msg: `位数超出上限（最多 ${rule.max} 位）` };
-  if (rule.regex && !rule.regex.test(digits)) return { ok: false, state: 'err', msg: '号段无效，请输入有效的中国大陆 11 位手机号' };
-  return { ok: true, state: 'ok', msg: `已识别为有效 ${rule.zh} 号码` };
+  if (TEST_ACCOUNTS[digits]) return { ok: true, state: 'ok', msg: '' };
+  const rule = DIAL_CODES.find(d => d.code === dialCode) || { min: 6, max: 15, zh: '国际号码' };
+  if (digits.length < rule.min || digits.length > rule.max) return { ok: false, state: 'err', msg: '请输入有效号码' };
+  if (rule.regex && !rule.regex.test(digits)) return { ok: false, state: 'err', msg: '请输入有效号码' };
+  return { ok: true, state: 'ok', msg: '' };
 }
 
 function validateName(raw) {
   if (!raw) return { ok: false, state: 'empty', msg: '' };
   const isZh = /^[\u4e00-\u9fa5·]+$/.test(raw);
   const isEn = /^[A-Za-z]+(?: [A-Za-z]+)*$/.test(raw.trim());
-  if (!isZh && !isEn) return { ok: false, state: 'err', msg: '仅支持纯中文姓名或纯英文姓名，不可含数字或符号' };
-  if (isZh && (raw.length < 2 || raw.length > 20)) return { ok: false, state: 'err', msg: '中文姓名须为 2–20 个汉字' };
-  if (isEn && (raw.trim().length < 2 || raw.trim().length > 40)) return { ok: false, state: 'err', msg: '英文姓名须为 2–40 个字母' };
-  return { ok: true, state: 'ok', msg: isZh ? '合法中文姓名' : '合法英文姓名' };
+  if (!isZh && !isEn) return { ok: false, state: 'err', msg: '仅中文或英文姓名' };
+  if (isZh && (raw.length < 2 || raw.length > 20)) return { ok: false, state: 'err', msg: '仅中文或英文姓名' };
+  if (isEn && (raw.trim().length < 2 || raw.trim().length > 40)) return { ok: false, state: 'err', msg: '仅中文或英文姓名' };
+  return { ok: true, state: 'ok', msg: '' };
 }
 
 function evaluatePassword(pwd) {
@@ -718,12 +722,12 @@ function evaluatePassword(pwd) {
     else lv = 4;
   }
   const ok = len && noSpace && !isWeak && kinds >= 3;
-  const label = !pwd ? '未输入' : isWeak ? '常见弱密码' : ['极弱','偏弱（需含三类字符）','安全','高强度'][lv-1];
+  const label = !pwd ? '' : ok ? '' : isWeak ? '常见弱密码' : ['极弱','偏弱（需含三类字符）','安全','高强度'][lv-1];
   return { len, up, low, num, sym, noSpace, kinds, lv, ok, label };
 }
 
 /* ============================================================================
-   4. 全局状态（含 Root 灰盒测试状态与 3D 立方体归属定格状态）
+   4. 全局状态（含 Root 灰盒测试状态与中央三角 3D 轨迹归属定格状态）
    ============================================================================ */
 const state = {
   view: 'login',       // login | register | org-apply | select-ws | ws-bidder | ws-agency | ws-expert | org-members | org-audit | admin | 403
@@ -736,7 +740,9 @@ const state = {
 
   // 登录表单状态
   dialCode: '+86',
-  dialFilter: '+86',
+  dialFilter: '',
+  dialPrevCode: '+86',
+  dialActivePrefix: null,
   dialPopupOpen: false,
   loginPhone: '',
   loginPwd: '',
@@ -781,7 +787,7 @@ const state = {
 const AUTH_VIEWS = new Set(['login', 'register', 'org-apply', 'select-ws']);
 
 /* ============================================================================
-   5. 左栏货币变化鎏金特效（复刻原 HeroMoneyRain.tsx，位于 3D 立方体下层）
+   5. 左栏货币变化鎏金特效（复刻原 HeroMoneyRain.tsx，位于中央 120° 三角组件下层）
    ============================================================================ */
 let rainRaf = 0;
 let rainObserver = null;
@@ -876,7 +882,8 @@ function fitAuthViewport() {
 window.addEventListener('resize', () => { if (AUTH_VIEWS.has(state.view)) fitAuthViewport(); });
 
 /* ============================================================================
-   7. 账户归属解析 → 实时驱动 3D 立方体定格对应字样于正左侧 + 同步切换背景色
+   7. 账户归属解析 → 驱动「120° 固定槽位 · 随机两角 3D 翻转」三角结构轨迹联动与背景色切换
+      （零外部依赖，Rodrigues 三维轴角旋转 + 透视投影，静止严格 z = 0.000）
    ============================================================================ */
 function resolveWorkspaceFromInput() {
   if (state.view === 'org-apply') {
@@ -891,39 +898,315 @@ function resolveWorkspaceFromInput() {
     return null;
   }
   const p = state.loginPhone.trim();
+  if (TEST_ACCOUNTS[p]) return TEST_ACCOUNTS[p].ws;
   if (p === '13800000001') return 'bidder';
   if (p === '13800000002') return 'agency';
   if (p === '13800000003') return 'expert';
   return null;
 }
 
-function syncCubeAndTheme(wsOrNull) {
-  state.lockedWs = wsOrNull;
-  const layout = document.querySelector('.auth-layout');
-  const cube = document.getElementById('tri-cube');
-  if (!layout || !cube) return;
-  layout.dataset.ws = wsOrNull || 'bidder';
-  cube.classList.remove('spinning', 'lock-bidder', 'lock-agency', 'lock-expert');
-  cube.querySelectorAll('.cube-face').forEach(f => f.classList.remove('is-active'));
-  if (!wsOrNull) {
-    cube.classList.add('spinning');
-  } else {
-    cube.classList.add(`lock-${wsOrNull}`);
-    const targetCls = wsOrNull === 'bidder' ? '.front' : wsOrNull === 'agency' ? '.right' : '.left';
-    const face = cube.querySelector(targetCls);
-    if (face) face.classList.add('is-active');
+const triadState = {
+  raf: 0,
+  ro: null,
+  host: null,
+  canvas: null,
+  ctx: null,
+  coreEl: null,
+  nodeEls: [],
+  lockedWs: null,
+  slotOccupant: [2, 0, 1], // [上:评(2), 左下:投(0), 右下:招(1)] 严格对应 ill-tripartite.svg
+  isFlipping: false,
+  activePair: -1,
+  lastPair: -1,
+  flipSign: 1,
+  flipElapsed: 0,
+  waitTimer: 0.72,
+  lastTs: 0,
+};
+
+const TRIAD_R = 1.9;
+const TRIAD_CAM_Z = 10.6; // 等价于 PerspectiveCamera FOV≈30°
+const TRIAD_FLIP_DUR = 0.64;
+const TRIAD_PAUSE_DUR = 0.56;
+// 固定 120° 槽位（z = 0 XY 平面）：0=上(90°), 1=左下(210°), 2=右下(330°)
+const TRIAD_SLOT_RAD = [90, 210, 330].map(d => d * Math.PI / 180);
+const TRIAD_SLOT_DIRS = TRIAD_SLOT_RAD.map(r => [Math.cos(r), Math.sin(r), 0]);
+const TRIAD_SLOT_POS = TRIAD_SLOT_DIRS.map(d => [d[0] * TRIAD_R, d[1] * TRIAD_R, 0]);
+// 三组两角配对：[交换槽位 i, 交换槽位 j, 旋转轴槽位 k]
+const TRIAD_PAIRS = [[0, 1, 2], [0, 2, 1], [1, 2, 0]];
+const TRIAD_ENTITIES = [
+  { id: 0, ws: 'bidder' }, // 投
+  { id: 1, ws: 'agency' }, // 招
+  { id: 2, ws: 'expert' }, // 评
+];
+
+function triadCubicBezierY(x, x1, y1, x2, y2) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  let t = x;
+  for (let i = 0; i < 6; i++) {
+    const xt = ((ax * t + bx) * t + cx) * t - x;
+    const dxt = (3 * ax * t + 2 * bx) * t + cx;
+    if (Math.abs(xt) < 1e-6 || Math.abs(dxt) < 1e-6) break;
+    t = Math.max(0, Math.min(1, t - xt / dxt));
+  }
+  return ((ay * t + by) * t + cy) * t;
+}
+
+// Rodrigues 刚体绕单位轴 u 旋转 angle 弧度（精确三维圆弧，无累积漂移）
+function triadRotateVec(v, u, angle) {
+  if (angle === 0) return [v[0], v[1], v[2]];
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const dot = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
+  const cx = u[1] * v[2] - u[2] * v[1];
+  const cy = u[2] * v[0] - u[0] * v[2];
+  const cz = u[0] * v[1] - u[1] * v[0];
+  return [
+    v[0] * c + cx * s + u[0] * dot * (1 - c),
+    v[1] * c + cy * s + u[1] * dot * (1 - c),
+    v[2] * c + cz * s + u[2] * dot * (1 - c),
+  ];
+}
+
+function triadCommitFlip() {
+  if (!triadState.isFlipping) return;
+  const [i, j] = TRIAD_PAIRS[triadState.activePair];
+  const tmp = triadState.slotOccupant[i];
+  triadState.slotOccupant[i] = triadState.slotOccupant[j];
+  triadState.slotOccupant[j] = tmp;
+  triadState.isFlipping = false;
+}
+
+function triadLaunchPair(pairIdx, sign) {
+  if (triadState.isFlipping) triadCommitFlip();
+  triadState.activePair = pairIdx;
+  triadState.lastPair = pairIdx;
+  triadState.flipSign = sign;
+  triadState.flipElapsed = 0;
+  triadState.isFlipping = true;
+}
+
+function triadStartRandomFlip() {
+  const all = [0, 1, 2];
+  const pool = triadState.lastPair !== -1 ? all.filter(i => i !== triadState.lastPair) : all;
+  const pairIdx = pool[Math.floor(Math.random() * pool.length)];
+  const sign = Math.random() < 0.5 ? 1 : -1;
+  triadLaunchPair(pairIdx, sign);
+}
+
+function stopTriadMotion() {
+  cancelAnimationFrame(triadState.raf);
+  triadState.raf = 0;
+  if (triadState.ro) { triadState.ro.disconnect(); triadState.ro = null; }
+  triadState.host = null;
+}
+
+function renderTriadFrame() {
+  const { host, canvas, ctx, coreEl, nodeEls } = triadState;
+  if (!host || !canvas || !ctx) return;
+  const w = host.clientWidth;
+  const h = host.clientHeight;
+  if (w < 8 || h < 8) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const bw = Math.floor(w * dpr), bh = Math.floor(h * dpr);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h / 2;
+  const sealR = (nodeEls[0]?.offsetWidth || 100) / 2;
+  // 为放大后的顶点印章及 3D 近大远小留出安全边距
+  const radiusPx = Math.max(18, Math.min(cx, cy) - sealR - 14);
+  const pxPerUnit = radiusPx / TRIAD_R;
+
+  const project = (p) => {
+    const persp = TRIAD_CAM_Z / (TRIAD_CAM_Z - p[2]);
+    return {
+      x: cx + p[0] * pxPerUnit * persp,
+      y: cy - p[1] * pxPerUnit * persp,
+      z: p[2],
+      persp,
+    };
+  };
+
+  let angle = 0;
+  let pivotAxis = [0, 1, 0];
+  let pivotSlot = -1;
+  if (triadState.isFlipping) {
+    const rawT = Math.min(triadState.flipElapsed / TRIAD_FLIP_DUR, 1);
+    const eased = triadCubicBezierY(rawT, 0.72, 0.0, 0.2, 1.24);
+    angle = triadState.flipSign * Math.PI * eased;
+    pivotSlot = TRIAD_PAIRS[triadState.activePair][2];
+    pivotAxis = TRIAD_SLOT_DIRS[pivotSlot];
+  }
+
+  // 1) 计算三顶点实时 3D 坐标与投影（仅保留三点到圆心 K 的连线，不绘制任何旋转轨迹或辅助线）
+  const worldPts = TRIAD_SLOT_POS.map(p => triadRotateVec(p, pivotAxis, angle));
+  const projPts = worldPts.map(project);
+  const centerProj = project([0, 0, 0]);
+
+  // 2) 绘制中心 K 到三个顶点的实心黄铜连线（加粗、100% 不透明，并带深铜描边与高光，确保明暗双栏均有强存在感）
+  const rods = [0, 1, 2].map(s => ({ s, midZ: worldPts[s][2] * 0.5 })).sort((a, b) => a.midZ - b.midZ);
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const { s, midZ } of rods) {
+    const pt = projPts[s];
+    const depth = Math.max(0, Math.min(1, (midZ / (TRIAD_R * 0.65) + 1) * 0.5));
+    const coreW = 4.5 + depth * 2.2;
+    const rimW = coreW + 3.0;
+    const r = Math.round(154 + depth * 78);
+    const g = Math.round(114 + depth * 82);
+    const b = Math.round(46 + depth * 64);
+
+    // 外层深古铜描边（提升宣纸浅底对比度）
+    ctx.beginPath();
+    ctx.moveTo(centerProj.x, centerProj.y);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.strokeStyle = 'rgba(72,48,14,0.68)';
+    ctx.lineWidth = rimW;
+    ctx.stroke();
+
+    // 实心黄铜主体（完全不透明）
+    ctx.beginPath();
+    ctx.moveTo(centerProj.x, centerProj.y);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.strokeStyle = `rgb(${r},${g},${b})`;
+    ctx.lineWidth = coreW;
+    ctx.stroke();
+
+    // 中心金属高光丝
+    ctx.beginPath();
+    ctx.moveTo(centerProj.x, centerProj.y);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.strokeStyle = '#F6E6B8';
+    ctx.lineWidth = 1.2 + depth * 0.5;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 3) 更新中心 K 锚点
+  if (coreEl) {
+    const cw = coreEl.offsetWidth || 76;
+    const ch = coreEl.offsetHeight || 76;
+    coreEl.style.transform = `translate3d(${(centerProj.x - cw / 2).toFixed(2)}px, ${(centerProj.y - ch / 2).toFixed(2)}px, 0)`;
+    coreEl.style.zIndex = '15';
+  }
+
+  // 4) 将原 SVG「投 / 招 / 评」定位到三条放射线末端的实时 3D 坐标（完全不透明，无透明淡化）
+  for (let s = 0; s < 3; s++) {
+    const entityId = triadState.slotOccupant[s];
+    const el = nodeEls[entityId];
+    if (!el) continue;
+    const pt = projPts[s];
+    const nw = el.offsetWidth || 100;
+    const nh = el.offsetHeight || 100;
+    const scale = Math.max(0.76, Math.min(1.22, pt.persp));
+    el.style.transform = `translate3d(${(pt.x - nw / 2).toFixed(2)}px, ${(pt.y - nh / 2).toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+    el.style.filter = 'none';
+    el.style.opacity = '1';
+    // 严格按 z 分层：-Z 在中心 K 后方，+Z 在中心 K 前方
+    el.style.zIndex = String(15 + Math.round(pt.z * 6));
+    el.classList.toggle('is-active', triadState.lockedWs === TRIAD_ENTITIES[entityId].ws);
   }
 }
 
+function mountTriadMotion() {
+  stopTriadMotion();
+  const host = document.getElementById('triad-anchor');
+  if (!host) return;
+  triadState.host = host;
+  triadState.canvas = document.getElementById('triad-canvas');
+  triadState.ctx = triadState.canvas ? triadState.canvas.getContext('2d') : null;
+  triadState.coreEl = document.getElementById('triad-core');
+  triadState.nodeEls = [
+    document.getElementById('triad-node-0'),
+    document.getElementById('triad-node-1'),
+    document.getElementById('triad-node-2'),
+  ];
+  triadState.lockedWs = state.lockedWs;
+  triadState.lastTs = performance.now();
+
+  triadState.ro = new ResizeObserver(() => renderTriadFrame());
+  triadState.ro.observe(host);
+  renderTriadFrame();
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick = (ts) => {
+    const dt = Math.min(Math.max((ts - triadState.lastTs) / 1000, 0), 0.05);
+    triadState.lastTs = ts;
+
+    if (triadState.isFlipping) {
+      triadState.flipElapsed += dt;
+      if (triadState.flipElapsed >= TRIAD_FLIP_DUR) {
+        triadCommitFlip();
+        triadState.waitTimer = TRIAD_PAUSE_DUR;
+      }
+      renderTriadFrame();
+    } else if (!reduceMotion && !triadState.lockedWs) {
+      triadState.waitTimer -= dt;
+      if (triadState.waitTimer <= 0) {
+        triadStartRandomFlip();
+      }
+    }
+    triadState.raf = requestAnimationFrame(tick);
+  };
+  triadState.raf = requestAnimationFrame(tick);
+}
+
+function syncCubeAndTheme(wsOrNull) {
+  const prev = triadState.lockedWs;
+  state.lockedWs = wsOrNull;
+  triadState.lockedWs = wsOrNull;
+  const layout = document.querySelector('.auth-layout');
+  if (layout) layout.dataset.ws = wsOrNull || 'bidder';
+  if (!triadState.host) return;
+
+  if (!wsOrNull) {
+    if (prev !== null) triadState.waitTimer = 0.45;
+    renderTriadFrame();
+    return;
+  }
+  const targetEntity = TRIAD_ENTITIES.find(e => e.ws === wsOrNull);
+  if (!targetEntity) return;
+  if (prev === wsOrNull && !triadState.isFlipping && triadState.slotOccupant[0] === targetEntity.id) {
+    renderTriadFrame();
+    return;
+  }
+  if (triadState.isFlipping) triadCommitFlip();
+  const curSlot = triadState.slotOccupant.indexOf(targetEntity.id);
+  if (curSlot === 0) {
+    renderTriadFrame();
+    return;
+  }
+  // 将目标实体通过单次精确 3D 两角翻转带至顶部主槽位（slot 0）
+  const pairIdx = TRIAD_PAIRS.findIndex(([a, b]) => (a === 0 && b === curSlot) || (a === curSlot && b === 0));
+  if (pairIdx !== -1) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      triadState.activePair = pairIdx;
+      triadState.isFlipping = true;
+      triadCommitFlip();
+    } else {
+      triadLaunchPair(pairIdx, 1);
+    }
+  }
+  renderTriadFrame();
+}
+
 /* ============================================================================
-   8. 认证外框 AuthLayout（清爽左栏 + 鎏金雨 + 交界正中心 3D 魔方立方体）
+   8. 认证外框 AuthLayout（清爽左栏 + 鎏金雨 + 交界正中心 120° 固定槽位 3D 三角轨迹 + SVG 招/投/评）
    ============================================================================ */
 function renderAuthLayout(rightHtml) {
   document.documentElement.classList.add('auth-locked');
   document.body.classList.add('auth-locked');
   updateWatermark(false);
   const ws = state.lockedWs;
-  const cubeClass = ws ? `lock-${ws}` : 'spinning';
 
   return `
   <div class="auth-layout" data-ws="${ws || 'bidder'}">
@@ -934,46 +1217,24 @@ function renderAuthLayout(rightHtml) {
           ${SVG_LOGO(38)}
           <span class="auth-logo-name"><span class="en">KaiDo</span>智<i>采</i></span>
         </div>
-        <h1 class="auth-slogan">招、投、评，<br/>各守其位，一处<em>协同</em>。</h1>
+        <h1 class="auth-slogan"><span class="slogan-line">招、投、评，</span><span class="slogan-line">各守其位，一处<em>协同</em>。</span></h1>
       </div>
     </section>
 
-    <!-- 蓝黄交界正中心：以中心 K 为圆心的真 3D 魔方立方体（位于鎏金雨上层） -->
-    <div class="cube-anchor" aria-hidden="true">
-      <div class="tri-cube ${cubeClass}" id="tri-cube">
-        <!-- 中心 K 晶核（三向正交平面） -->
-        <div class="cube-core">
-          <div class="cube-core-plane">${SVG_LOGO(44)}</div>
-          <div class="cube-core-plane p2">${SVG_LOGO(44)}</div>
-          <div class="cube-core-plane p3">${SVG_LOGO(44)}</div>
-        </div>
-        <!-- 六面立体结构（Front=投 / Right=招 / Left=评，及呼应背/顶/底面） -->
-        <div class="cube-face front f-bidder ${ws==='bidder'?'is-active':''}">
-          <div class="cube-face-inner">${SVG_WS_SEAL.bidder(68)}<span class="cube-face-sub">BIDDER</span></div>
-        </div>
-        <div class="cube-face right f-agency ${ws==='agency'?'is-active':''}">
-          <div class="cube-face-inner">${SVG_WS_SEAL.agency(68)}<span class="cube-face-sub">AGENCY</span></div>
-        </div>
-        <div class="cube-face left f-expert ${ws==='expert'?'is-active':''}">
-          <div class="cube-face-inner">${SVG_WS_SEAL.expert(68)}<span class="cube-face-sub">EXPERT</span></div>
-        </div>
-        <div class="cube-face back f-agency">
-          <div class="cube-face-inner">${SVG_WS_SEAL.agency(68)}<span class="cube-face-sub">AGENCY</span></div>
-        </div>
-        <div class="cube-face top f-expert">
-          <div class="cube-face-inner">${SVG_WS_SEAL.expert(68)}<span class="cube-face-sub">EXPERT</span></div>
-        </div>
-        <div class="cube-face bottom f-bidder">
-          <div class="cube-face-inner">${SVG_WS_SEAL.bidder(68)}<span class="cube-face-sub">BIDDER</span></div>
-        </div>
-      </div>
+    <!-- 蓝黄交界正中心：以圆心 K 向外放射三条线的 120° 3D 翻转系统 -->
+    <div class="triad-anchor" id="triad-anchor" aria-hidden="true">
+      <canvas class="triad-canvas" id="triad-canvas"></canvas>
+      <div class="triad-core" id="triad-core">${SVG_LOGO(76)}</div>
+      <div class="triad-node ${ws==='bidder'?'is-active':''}" id="triad-node-0" data-ws="bidder">${SVG_WS_SEAL.bidder(100)}</div>
+      <div class="triad-node ${ws==='agency'?'is-active':''}" id="triad-node-1" data-ws="agency">${SVG_WS_SEAL.agency(100)}</div>
+      <div class="triad-node ${ws==='expert'?'is-active':''}" id="triad-node-2" data-ws="expert">${SVG_WS_SEAL.expert(100)}</div>
     </div>
 
     <section class="auth-main">
       <div class="auth-fit-stage">
-        <div class="auth-box">${rightHtml}</div>
+        <div class="auth-box" id="auth-box">${rightHtml}</div>
       </div>
-      <footer class="auth-foot">© 2026 KaiDo智采 · 服务协议 · 隐私政策 · AI 引擎：通义千问 Qwen</footer>
+      <footer class="auth-foot">© 2026 KaiDo智采 · 服务协议 · 隐私政策</footer>
     </section>
   </div>`;
 }
@@ -981,12 +1242,26 @@ function renderAuthLayout(rightHtml) {
 /* ============================================================================
    9. 国际手机区号弹窗组件（自带+号、输入自动过滤、恒定 A-Z 26 字母索引）
    ============================================================================ */
-function renderDialPopup(filterText, selectedCode) {
-  const q = filterText.replace(/^\+/, '').trim().toLowerCase();
-  const list = DIAL_CODES.filter(d =>
-    !q || d.code.includes('+' + q) || d.code.slice(1).startsWith(q) ||
+function getDialMatches(filterText) {
+  const q = (filterText || '').replace(/^\+/, '').trim().toLowerCase();
+  if (!q) return DIAL_CODES;
+  return DIAL_CODES.filter(d =>
+    d.code.includes('+' + q) || d.code.slice(1).startsWith(q) ||
     d.en.toLowerCase().includes(q) || d.zh.includes(q)
   );
+}
+
+function resolveDialOnBlur(filterText, prevCode) {
+  const q = (filterText || '').replace(/^\+/, '').trim();
+  if (!q) return prevCode;
+  const exact = DIAL_CODES.find(d => d.code === '+' + q);
+  if (exact) return exact.code;
+  const matches = getDialMatches(filterText);
+  return matches.length > 0 ? matches[0].code : prevCode;
+}
+
+function renderDialPopup(filterText, selectedCode) {
+  const list = getDialMatches(filterText);
   const grouped = {};
   for (const item of list) {
     const ch = item.en[0].toUpperCase();
@@ -1019,31 +1294,33 @@ function renderDialPopup(filterText, selectedCode) {
 }
 
 function renderPhoneField(idPrefix, dialVal, phoneVal, msgText, msgType) {
+  const isEditingThis = state.dialPopupOpen && state.dialActivePrefix === idPrefix;
   return `
   <div class="field-group">
     <label class="field-label">
       <span>手机号码</span>
-      <span class="field-status-tag ${msgType==='ok'?'ok':msgType==='err'?'err':'muted'}" id="${idPrefix}-phone-tag">${msgType==='ok'?'✓ 有效':'点击区号可按 A–Z 检索'}</span>
+      <span class="field-status-tag" id="${idPrefix}-phone-tag"></span>
     </label>
     <div class="phone-combo">
       <div class="dial-input-wrap">
-        <input class="dial-input" id="${idPrefix}-dial" value="${state.dialPopupOpen ? state.dialFilter : dialVal}" autocomplete="off" aria-label="国家区号" />
+        <input class="dial-input" id="${idPrefix}-dial" value="${isEditingThis ? state.dialFilter : dialVal}" autocomplete="off" aria-label="国家区号" />
         <span class="dial-caret">▾</span>
       </div>
       <input class="field num ${msgType==='err'?'error':msgType==='ok'?'valid':''}" id="${idPrefix}-phone" inputmode="numeric" autocomplete="tel" placeholder="请输入手机号码" value="${phoneVal}" />
-      ${state.dialPopupOpen ? renderDialPopup(state.dialFilter, dialVal) : ''}
+      ${isEditingThis ? renderDialPopup(state.dialFilter, dialVal) : ''}
     </div>
-    <div class="field-msg ${msgType}" id="${idPrefix}-phone-msg">${msgText || '&nbsp;'}</div>
+    <div class="field-msg ${msgType==='err'?'err':''}" id="${idPrefix}-phone-msg">${msgType==='err' ? msgText : '&nbsp;'}</div>
   </div>`;
 }
 
 /* ============================================================================
    10. 页面：登录 /login（无评审体验卡、无底部导览条、逐字符校验、金融级加密提交）
    ============================================================================ */
-function renderLogin() {
+function renderLoginBox() {
   const t = state.loginTab;
   const pv = validatePhone(state.dialCode, state.loginPhone);
-  const pwdEval = evaluatePassword(state.loginPwd);
+  const pwdBad = state.loginPwd.length > 0 && state.loginPwd.length < 8;
+  const pwdOk = state.loginPwd.length >= 8;
   let fields = '';
 
   if (t === 'password') {
@@ -1052,13 +1329,13 @@ function renderLogin() {
       <div class="field-group">
         <label class="field-label">
           <span>登录密码</span>
-          <span class="field-status-tag ${!state.loginPwd?'muted':state.loginPwd.length>=8?'ok':'err'}" id="l-pwd-tag">${!state.loginPwd?'8 位及以上字符':state.loginPwd.length>=8?'✓ 长度符合':'不足 8 位'}</span>
+          <span class="field-status-tag ${pwdBad?'err':'muted'}" id="l-pwd-tag">${pwdBad?'请输入 8 位及以上字符':''}</span>
         </label>
         <div class="field-wrap">
-          <input class="field ${state.loginPwd && state.loginPwd.length<8?'error':''}" id="l-pwd" type="${state.pwdVisible?'text':'password'}" placeholder="请输入 8 位及以上登录密码" value="${state.loginPwd}" />
+          <input class="field ${pwdBad?'error':pwdOk?'valid':''}" id="l-pwd" type="${state.pwdVisible?'text':'password'}" placeholder="请输入 8 位及以上登录密码" value="${state.loginPwd}" />
           <button type="button" class="field-eye" id="btn-toggle-pwd" aria-label="显示或隐藏密码"><svg width="16" height="16"><use href="#${state.pwdVisible?'i-eye-off':'i-eye'}"/></svg></button>
         </div>
-        <div class="field-msg ${state.loginPwd && state.loginPwd.length<8?'err':'hint'}" id="l-pwd-msg">${state.loginPwd && state.loginPwd.length<8 ? '密码须为 8 位及以上字符' : '提交前将通过临时非对称公钥 + Nonce 客户端加密'}</div>
+        <div class="field-msg" id="l-pwd-msg">&nbsp;</div>
       </div>`;
   } else if (t === 'sms') {
     fields = `
@@ -1067,7 +1344,7 @@ function renderLogin() {
         <label class="field-label"><span>短信验证码</span><span class="field-status-tag muted">6 位数字 · 5 分钟有效</span></label>
         <div class="field-wrap">
           <input class="field num" id="l-sms" maxlength="6" inputmode="numeric" placeholder="6 位数字验证码" value="${state.loginSms}" />
-          <button type="button" class="btn" id="btn-send-sms" style="height:46px;min-width:118px">获取验证码</button>
+          <button type="button" class="btn" id="btn-send-sms" style="height:54px;min-width:124px">获取验证码</button>
         </div>
         <div class="field-msg" id="l-sms-msg">&nbsp;</div>
       </div>`;
@@ -1078,7 +1355,7 @@ function renderLogin() {
       <div class="field-group">
         <label class="field-label"><span>企业代码</span><span class="field-status-tag ${oc.length>=4?'ok':'muted'}" id="l-org-tag">${ocTag}</span></label>
         <input class="field mono" id="l-orgcode" maxlength="6" placeholder="输入 6 位企业识别码（如 HXZL01 / ZHZB01）" value="${state.loginOrgCode}" />
-        <div class="field-msg hint" id="l-org-msg">输入可识别企业代码时，左侧 3D 立方体将自动旋定归属并切换空间色</div>
+        <div class="field-msg hint" id="l-org-msg">输入可识别企业代码时，交界处三角 3D 轨迹将翻定对应方并切换空间色</div>
       </div>
       <div class="field-group">
         <label class="field-label"><span>员工工号</span></label>
@@ -1086,16 +1363,16 @@ function renderLogin() {
         <div class="field-msg" id="l-emp-msg">&nbsp;</div>
       </div>
       <div class="field-group">
-        <label class="field-label"><span>工作密码</span><span class="field-status-tag ${!state.loginPwd?'muted':state.loginPwd.length>=8?'ok':'err'}" id="l-pwd-tag">${!state.loginPwd?'≥ 8 位':'✓'}</span></label>
+        <label class="field-label"><span>工作密码</span><span class="field-status-tag ${pwdBad?'err':'muted'}" id="l-pwd-tag">${pwdBad?'请输入 8 位及以上字符':''}</span></label>
         <div class="field-wrap">
-          <input class="field" id="l-pwd" type="${state.pwdVisible?'text':'password'}" placeholder="请输入 8 位及以上工作密码" value="${state.loginPwd}" />
+          <input class="field ${pwdBad?'error':pwdOk?'valid':''}" id="l-pwd" type="${state.pwdVisible?'text':'password'}" placeholder="请输入 8 位及以上工作密码" value="${state.loginPwd}" />
           <button type="button" class="field-eye" id="btn-toggle-pwd" aria-label="显示或隐藏密码"><svg width="16" height="16"><use href="#${state.pwdVisible?'i-eye-off':'i-eye'}"/></svg></button>
         </div>
-        <div class="field-msg ${state.loginPwd && state.loginPwd.length<8?'err':''}" id="l-pwd-msg">${state.loginPwd && state.loginPwd.length<8 ? '密码须为 8 位及以上字符' : '&nbsp;'}</div>
+        <div class="field-msg" id="l-pwd-msg">&nbsp;</div>
       </div>`;
   }
 
-  return renderAuthLayout(`
+  return `
     <div class="eyebrow">01 — SIGN IN</div>
     <h2>登录工作台</h2>
     <p class="auth-sub">没有账号？<a id="go-register">注册个人账户</a></p>
@@ -1120,19 +1397,19 @@ function renderLogin() {
       <button class="btn" id="go-org-apply">申请开通企业账户</button>
       <button class="btn" id="go-expert-apply">专家认证申请</button>
     </div>
-  `);
+  `;
 }
 
 /* ============================================================================
    11. 页面：个人注册 /register（含逐字符中英文姓名、区号弹窗、8位+密码安全校验）
    ============================================================================ */
-function renderRegister() {
+function renderRegisterBox() {
   const pv = validatePhone(state.regDial, state.regPhone);
   const nv = validateName(state.regName);
   const pe = evaluatePassword(state.regPwd);
   const match2 = !state.regPwd2 ? '' : (state.regPwd2 === state.regPwd ? 'ok' : 'err');
 
-  return renderAuthLayout(`
+  return `
     <div class="eyebrow">02 — REGISTER</div>
     <h2>注册个人账户</h2>
     <p class="auth-sub">已有账户？<a id="back-login">返回登录</a></p>
@@ -1141,15 +1418,15 @@ function renderRegister() {
       <div class="field-group">
         <label class="field-label">
           <span>真实姓名</span>
-          <span class="field-status-tag ${nv.state==='ok'?'ok':nv.state==='err'?'err':'muted'}" id="r-name-tag">${nv.state==='ok'?'✓ 合法':'仅中文或英文字母'}</span>
+          <span class="field-status-tag" id="r-name-tag"></span>
         </label>
-        <input class="field ${nv.state==='err'?'error':nv.state==='ok'?'valid':''}" id="r-name" placeholder="仅支持中文姓名或英文姓名（自动拦截数字/符号）" value="${state.regName}" />
-        <div class="field-msg ${nv.state}" id="r-name-msg">${nv.msg || '&nbsp;'}</div>
+        <input class="field ${nv.state==='err'?'error':nv.state==='ok'?'valid':''}" id="r-name" placeholder="仅中文或英文姓名" value="${state.regName}" />
+        <div class="field-msg ${nv.state==='err'?'err':''}" id="r-name-msg">${nv.state==='err' ? nv.msg : '&nbsp;'}</div>
       </div>
       <div class="field-group">
         <label class="field-label">
           <span>设置密码</span>
-          <span class="field-status-tag ${pe.ok?'ok':state.regPwd?'err':'muted'}" id="r-pwd-tag">${pe.label}</span>
+          <span class="field-status-tag ${state.regPwd && !pe.ok?'err':'muted'}" id="r-pwd-tag">${pe.label}</span>
         </label>
         <input class="field ${state.regPwd && !pe.ok?'error':pe.ok?'valid':''}" id="r-pwd" type="password" placeholder="至少 8 位，包含大小写、数字或符号至少三类" value="${state.regPwd}" />
         <div class="pwd-meter" id="pwd-meter" data-lv="${pe.lv}"><i></i><i></i><i></i><i></i></div>
@@ -1163,49 +1440,48 @@ function renderRegister() {
       <div class="field-group">
         <label class="field-label"><span>确认密码</span></label>
         <input class="field ${match2==='err'?'error':match2==='ok'?'valid':''}" id="r-pwd2" type="password" placeholder="再次输入密码" value="${state.regPwd2}" />
-        <div class="field-msg ${match2}" id="r-pwd2-msg">${match2==='err'?'两次输入的密码不一致':match2==='ok'?'密码输入一致':'&nbsp;'}</div>
+        <div class="field-msg ${match2==='err'?'err':''}" id="r-pwd2-msg">${match2==='err'?'两次输入的密码不一致':'&nbsp;'}</div>
       </div>
       <div class="auth-row-between" style="margin-bottom:12px">
         <label class="check-inline"><input type="checkbox" id="r-agree" ${state.regAgree?'checked':''}/><span>同意《用户服务协议》与《隐私政策》</span></label>
       </div>
       <button type="submit" class="btn primary lg block">加密注册并继续</button>
     </form>
-  `);
+  `;
 }
 
 /* ============================================================================
-   12. 企业开通四步向导 & 多空间选择（同步联动 3D 立方体定格与底色）
+   12. 企业开通四步向导 & 多空间选择（同步联动三角 3D 轨迹翻定与底色）
    ============================================================================ */
-function renderOrgApply() {
+function renderOrgApplyBox() {
   const s = state.orgApplyStep;
   let body = '';
   if (s === 1) {
     body = `
       ${[
-        ['BIDDER','投标企业 / 供应商','进入投标工作台（读标、编标、标前体检、资质知识库）'],
-        ['AGENCY','招标代理机构','进入招采工作台（文件合规审查、文书生成、清标风控）'],
-        ['TENDERER','招标人 / 采购单位','进入招采工作台（内控审查、采购项目台账、开评标协同）'],
-      ].map(([k,t,d]) => `
+        ['BIDDER','投标企业 / 供应商'],
+        ['AGENCY','招标代理机构'],
+        ['TENDERER','招标人 / 采购单位'],
+      ].map(([k,t]) => `
         <div class="type-card ${state.orgApplyType===k?'selected':''}" data-otype="${k}">
-          <div><strong style="font:700 14px var(--f-display)">${t}</strong><div style="font-size:12px;color:var(--ink-2);margin-top:2px">${d}</div></div>
-          <span class="seal ${state.orgApplyType===k?'':'quiet'}">${state.orgApplyType===k?'已选':'选择'}</span>
+          <strong style="font:700 15px var(--f-display)">${t}</strong>
         </div>`).join('')}
-      <button class="btn primary lg block" id="oa-next" style="margin-top:12px">下一步 · 填写企业信息</button>`;
+      <button class="btn primary lg block" id="oa-next" style="margin-top:16px">下一步 · 填写企业信息</button>`;
   } else if (s === 2) {
     const u = state.orgApplyData.uscc;
     const valid = u.length === 18 ? isValidUSCC(u) : null;
     body = `
-      <div class="panel" style="padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <div><strong style="font-size:13px">营业执照智能识别</strong><div style="font-size:11px;color:var(--ink-3)">通义千问 qwen-vl-ocr 自动回填</div></div>
-        <button type="button" class="btn sm" id="btn-ocr-mock">模拟上传并 OCR</button>
+      <div class="panel" style="padding:14px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <strong style="font-size:14.5px">上传营业执照</strong>
+        <button type="button" class="btn sm" id="btn-ocr-mock">上传</button>
       </div>
       <div class="field-group"><label class="field-label"><span>企业全称</span></label><input class="field" id="oa-name" value="${state.orgApplyData.name}" placeholder="须与营业执照一致"/></div>
       <div class="field-group">
-        <label class="field-label"><span>统一社会信用代码（GB 32100）</span></label>
+        <label class="field-label"><span>统一社会信用代码</span></label>
         <input class="field mono ${valid===false?'error':valid===true?'valid':''}" id="oa-uscc" maxlength="18" value="${u}" placeholder="18 位统一社会信用代码"/>
-        <div class="field-msg ${valid===false?'err':valid===true?'ok':''}">${valid===false?'统一社会信用代码校验位不正确':valid===true?'✓ 校验位通过（GB 32100-2015）':'&nbsp;'}</div>
+        <div class="field-msg ${valid===false?'err':''}">${valid===false?'统一社会信用代码校验位不正确':'&nbsp;'}</div>
       </div>
-      <div class="field-group"><label class="field-label"><span>法定代表人</span></label><input class="field" id="oa-legal" value="${state.orgApplyData.legal}" placeholder="仅中英文姓名"/></div>
+      <div class="field-group"><label class="field-label"><span>法定代表人</span></label><input class="field" id="oa-legal" value="${state.orgApplyData.legal}" placeholder="仅中文或英文姓名"/></div>
       <div style="display:flex;gap:10px"><button class="btn" id="oa-prev">上一步</button><button class="btn primary" style="flex:1" id="oa-next">下一步 · 管理员授权</button></div>`;
   } else if (s === 3) {
     body = `
@@ -1228,7 +1504,7 @@ function renderOrgApply() {
       <button class="btn primary lg block" id="back-login">返回登录工作台 →</button>`;
   }
 
-  return renderAuthLayout(`
+  return `
     <div class="eyebrow">ORG ONBOARDING</div>
     <h2>申请开通企业账户</h2>
     <p class="auth-sub"><a id="back-login">返回登录</a></p>
@@ -1236,14 +1512,14 @@ function renderOrgApply() {
       ${['01 主体','02 执照','03 授权','04 完成'].map((lb,i) => `<div class="step-item ${s>i+1?'done':s===i+1?'active':''}">${lb}</div>`).join('')}
     </div>
     ${body}
-  `);
+  `;
 }
 
-function renderSelectWs() {
-  return renderAuthLayout(`
+function renderSelectWsBox() {
+  return `
     <div class="eyebrow">03 — WORKSPACE</div>
     <h2>选择进入的工作台</h2>
-    <p class="auth-sub">悬停任意空间卡，交界处 3D 立方体将旋转定格对应印面于正左侧并联动背景色。</p>
+    <p class="auth-sub">悬停任意空间卡，交界处三角 3D 轨迹将翻定对应「投/招/评」印于顶槽位并联动背景色。</p>
     <div class="ws-card" data-pick="bidder">
       ${SVG_WS_SEAL.bidder(44)}
       <div><h3>华信智联科技有限公司</h3><p>投标工作台 · <span class="seal">企业管理员</span></p></div>
@@ -1259,7 +1535,7 @@ function renderSelectWs() {
       <div><h3>评标专家个人空间</h3><p>评审工作台 · <span class="seal quiet">信息化专家 · 1 项待评</span></p></div>
       <svg width="16" height="16"><use href="#i-chevron-right"/></svg>
     </div>
-  `);
+  `;
 }
 
 /* ============================================================================
@@ -1315,6 +1591,7 @@ function renderWorkspaceShell(ws, pageTitle, contentHtml, activeNavId) {
   document.documentElement.classList.remove('auth-locked');
   document.body.classList.remove('auth-locked');
   cancelAnimationFrame(rainRaf);
+  stopTriadMotion();
   state.ws = ws;
   const isExpert = ws === 'expert';
   updateWatermark(true, isExpert);
@@ -1691,16 +1968,41 @@ function toast(msg) {
 }
 
 /* ============================================================================
-   16. 主渲染与事件绑定
+   16. 主渲染与事件绑定（认证页内局部刷新右栏，保持 3D 三角轨迹零闪烁运行）
    ============================================================================ */
+function renderAuthBoxHtml() {
+  switch (state.view) {
+    case 'login': return renderLoginBox();
+    case 'register': return renderRegisterBox();
+    case 'org-apply': return renderOrgApplyBox();
+    case 'select-ws': return renderSelectWsBox();
+    default: return '';
+  }
+}
+
 function render() {
   const app = document.getElementById('app');
+  if (AUTH_VIEWS.has(state.view)) {
+    const existingBox = document.getElementById('auth-box');
+    const existingLayout = document.querySelector('.auth-layout');
+    if (existingBox && existingLayout) {
+      existingBox.innerHTML = renderAuthBoxHtml();
+      syncCubeAndTheme(state.lockedWs);
+      requestAnimationFrame(fitAuthViewport);
+      bindEvents();
+      return;
+    }
+    app.innerHTML = renderAuthLayout(renderAuthBoxHtml());
+    mountGoldRain();
+    mountTriadMotion();
+    requestAnimationFrame(fitAuthViewport);
+    bindEvents();
+    return;
+  }
+
+  stopTriadMotion();
   let html = '';
   switch (state.view) {
-    case 'login': html = renderLogin(); break;
-    case 'register': html = renderRegister(); break;
-    case 'org-apply': html = renderOrgApply(); break;
-    case 'select-ws': html = renderSelectWs(); break;
     case 'ws-bidder': html = renderBidderHome(); break;
     case 'ws-agency': html = renderAgencyReview(); break;
     case 'ws-expert': html = renderExpertReview(); break;
@@ -1710,10 +2012,6 @@ function render() {
     case '403': html = render403(); break;
   }
   app.innerHTML = html;
-  if (AUTH_VIEWS.has(state.view)) {
-    mountGoldRain();
-    requestAnimationFrame(fitAuthViewport);
-  }
   bindEvents();
 }
 
@@ -1722,25 +2020,70 @@ function bindPhoneCombo(prefix, getDial, setDial, getPhone, setPhone, onChangeEx
   const phoneInp = document.getElementById(`${prefix}-phone`);
   if (!dialInp || !phoneInp) return;
 
+  const openAndClear = () => {
+    state.dialPrevCode = getDial();
+    state.dialActivePrefix = prefix;
+    state.dialFilter = '+';
+    state.dialPopupOpen = true;
+    render();
+    const d = document.getElementById(`${prefix}-dial`);
+    if (d) { d.focus(); d.setSelectionRange(1, 1); }
+  };
+
   dialInp.onfocus = () => {
-    if (!state.dialPopupOpen) {
-      state.dialPopupOpen = true;
-      state.dialFilter = getDial();
-      render();
-      const d = document.getElementById(`${prefix}-dial`);
-      if (d) { d.focus(); d.setSelectionRange(d.value.length, d.value.length); }
+    if (!state.dialPopupOpen || state.dialActivePrefix !== prefix) {
+      openAndClear();
+    }
+  };
+  dialInp.onclick = () => {
+    if (dialInp.value !== '+') {
+      state.dialPrevCode = getDial();
+      state.dialActivePrefix = prefix;
+      state.dialFilter = '+';
+      dialInp.value = '+';
+      dialInp.setSelectionRange(1, 1);
+      const pop = document.getElementById('dial-popup');
+      if (pop) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = renderDialPopup('+', getDial());
+        pop.replaceWith(tmp.firstElementChild);
+        bindDialPopupEvents(prefix, setDial);
+      }
+    } else {
+      dialInp.setSelectionRange(1, 1);
     }
   };
   dialInp.onkeydown = (e) => {
     if ((e.key === 'Backspace' || e.key === 'Delete') && dialInp.selectionStart <= 1 && dialInp.selectionEnd <= 1) {
       e.preventDefault();
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const nextCode = resolveDialOnBlur(state.dialFilter, state.dialPrevCode || getDial());
+      setDial(nextCode);
+      state.dialPopupOpen = false;
+      state.dialActivePrefix = null;
+      render();
+      const p = document.getElementById(`${prefix}-phone`);
+      if (p) p.focus();
+    } else if (e.key === 'Escape') {
+      setDial(state.dialPrevCode || getDial());
+      state.dialPopupOpen = false;
+      state.dialActivePrefix = null;
+      render();
     }
   };
   dialInp.oninput = () => {
     let v = dialInp.value;
-    if (!v.startsWith('+')) v = '+' + v.replace(/\+/g, '');
+    if (!v.startsWith('+')) {
+      v = '+' + v.replace(/\+/g, '');
+      dialInp.value = v;
+      dialInp.setSelectionRange(v.length, v.length);
+    }
     state.dialFilter = v;
     state.dialPopupOpen = true;
+    state.dialActivePrefix = prefix;
     const pop = document.getElementById('dial-popup');
     if (pop) {
       const tmp = document.createElement('div');
@@ -1763,12 +2106,20 @@ function bindPhoneCombo(prefix, getDial, setDial, getPhone, setPhone, onChangeEx
     phoneInp.classList.toggle('error', hadIllegal || res.state === 'err');
     phoneInp.classList.toggle('valid', !hadIllegal && res.state === 'ok');
     if (msgEl) {
-      msgEl.className = `field-msg ${hadIllegal ? 'err' : res.state}`;
-      msgEl.textContent = hadIllegal ? '已拦截非法字符：手机号仅支持输入数字' : (res.msg || '\u00a0');
+      if (hadIllegal) {
+        msgEl.className = 'field-msg err';
+        msgEl.textContent = '仅支持输入数字';
+      } else if (res.state === 'err') {
+        msgEl.className = 'field-msg err';
+        msgEl.textContent = res.msg;
+      } else {
+        msgEl.className = 'field-msg';
+        msgEl.innerHTML = '&nbsp;';
+      }
     }
     if (tagEl) {
-      tagEl.className = `field-status-tag ${res.state==='ok'?'ok':res.state==='err'?'err':'muted'}`;
-      tagEl.textContent = res.state==='ok' ? '✓ 有效' : res.state==='err' ? '格式未达标' : '点击区号可按 A–Z 检索';
+      tagEl.className = 'field-status-tag';
+      tagEl.textContent = '';
     }
     if (onChangeExtra) onChangeExtra();
   };
@@ -1780,9 +2131,12 @@ function bindDialPopupEvents(prefix, setDial) {
   pop.querySelectorAll('[data-pick-dial]').forEach(btn => {
     btn.onmousedown = (e) => {
       e.preventDefault();
-      setDial(btn.dataset.pickDial);
-      state.dialFilter = btn.dataset.pickDial;
+      const picked = btn.dataset.pickDial;
+      setDial(picked);
+      state.dialPrevCode = picked;
+      state.dialFilter = '';
       state.dialPopupOpen = false;
+      state.dialActivePrefix = null;
       render();
       const p = document.getElementById(`${prefix}-phone`);
       if (p) p.focus();
@@ -1800,7 +2154,15 @@ function bindDialPopupEvents(prefix, setDial) {
 
 document.addEventListener('mousedown', (e) => {
   if (state.dialPopupOpen && !e.target.closest('.phone-combo')) {
+    const prefix = state.dialActivePrefix;
+    const prev = state.dialPrevCode || (prefix === 'r' ? state.regDial : state.dialCode);
+    const resolved = resolveDialOnBlur(state.dialFilter, prev);
+    if (prefix === 'r') state.regDial = resolved;
+    else state.dialCode = resolved;
+    state.dialPrevCode = resolved;
+    state.dialFilter = '';
     state.dialPopupOpen = false;
+    state.dialActivePrefix = null;
     render();
   }
 });
@@ -1825,11 +2187,11 @@ function bindEvents() {
     if (/\s/.test(lpwd.value)) { lpwd.value = lpwd.value.replace(/\s/g, ''); toast('密码不可包含空格'); }
     state.loginPwd = lpwd.value;
     const tag = document.getElementById('l-pwd-tag');
-    const msg = document.getElementById('l-pwd-msg');
     const bad = state.loginPwd.length > 0 && state.loginPwd.length < 8;
+    const ok = state.loginPwd.length >= 8;
     lpwd.classList.toggle('error', bad);
-    if (tag) { tag.className = `field-status-tag ${!state.loginPwd?'muted':bad?'err':'ok'}`; tag.textContent = !state.loginPwd?'8 位及以上字符':bad?'不足 8 位':'✓ 长度符合'; }
-    if (msg) { msg.className = `field-msg ${bad?'err':'hint'}`; msg.textContent = bad ? '密码须为 8 位及以上字符' : '提交前将通过临时非对称公钥 + Nonce 客户端加密'; }
+    lpwd.classList.toggle('valid', ok);
+    if (tag) { tag.className = `field-status-tag ${bad?'err':'muted'}`; tag.textContent = bad ? '请输入 8 位及以上字符' : ''; }
   };
 
   const lorg = document.getElementById('l-orgcode');
@@ -1863,27 +2225,34 @@ function bindEvents() {
   const lf = document.getElementById('login-form');
   if (lf) lf.onsubmit = (e) => {
     e.preventDefault();
+    const testAcc = TEST_ACCOUNTS[state.loginPhone.trim()];
     if (state.loginTab === 'password') {
       const pv = validatePhone(state.dialCode, state.loginPhone);
-      if (!pv.ok) return toast(pv.msg || '请输入有效的手机号码');
-      if (state.loginPwd.length < 8) return toast('密码须为 8 位及以上字符');
+      if (!pv.ok) return toast('请输入有效号码');
+      if (state.loginPwd.length < 8) return toast('请输入 8 位及以上字符');
+      if (testAcc && state.loginPwd !== testAcc.pwd) return toast('账号或密码错误');
     } else if (state.loginTab === 'sms') {
       const pv = validatePhone(state.dialCode, state.loginPhone);
-      if (!pv.ok) return toast(pv.msg || '请输入有效的手机号码');
+      if (!pv.ok) return toast('请输入有效号码');
       if (state.loginSms.length !== 6) return toast('请输入 6 位数字验证码');
     } else {
       if (state.loginOrgCode.length < 4 || !state.loginEmpNo) return toast('请输入完整的企业代码与工号');
-      if (state.loginPwd.length < 8) return toast('密码须为 8 位及以上字符');
+      if (state.loginPwd.length < 8) return toast('请输入 8 位及以上字符');
     }
     const btn = document.getElementById('btn-login-submit');
-    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 公钥加密校验中…';
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 登录中…';
 
     setTimeout(() => {
       const oc = state.loginOrgCode.toUpperCase();
       const emp = state.loginEmpNo.toLowerCase();
-      if ((state.loginTab === 'employee' && oc === 'ROOT00' && emp === 'root') || state.loginPhone === '13999999999') {
+      if (testAcc && state.loginTab !== 'employee') {
+        state.isRootQa = false;
+        state.user = { name: testAcc.name, empNo: testAcc.empNo, role: testAcc.role, roleLabel: testAcc.roleLabel, orgName: testAcc.orgName };
+        state.ws = testAcc.ws;
+        state.view = testAcc.ws === 'bidder' ? 'ws-bidder' : testAcc.ws === 'agency' ? 'ws-agency' : 'ws-expert';
+      } else if ((state.loginTab === 'employee' && oc === 'ROOT00' && emp === 'root') || state.loginPhone === '13999999999') {
         state.isRootQa = true; state.user = { name: 'Root测试', empNo: 'ROOT00', role: 'ROOT_QA', roleLabel: '灰盒测试总管', orgName: 'KaiDo QA' };
-        state.view = 'ws-bidder'; toast('已通过金融级加密握手登录 Root 灰盒总管，可点右上角「ROOT 灰盒查验」切镜');
+        state.view = 'ws-bidder'; toast('已登录 Root 灰盒总管，可点右上角「ROOT 灰盒查验」切镜');
       } else if (state.loginTab === 'employee' && oc === 'SYS000') {
         state.isRootQa = emp.startsWith('root'); state.user = { name: '后台管理员', empNo: 'SYS000', role: 'SYS_ADMIN', roleLabel: '系统管理员', orgName: '平台后台' };
         state.view = 'admin'; toast('已登录系统后台（三员分立）');
@@ -1896,7 +2265,7 @@ function bindEvents() {
         else { state.view = 'select-ws'; }
       }
       render();
-    }, 450);
+    }, 380);
   };
 
   // 注册逐字符校验
@@ -1912,8 +2281,12 @@ function bindEvents() {
     const tag = document.getElementById('r-name-tag');
     rname.classList.toggle('error', hadIllegal || nv.state === 'err');
     rname.classList.toggle('valid', !hadIllegal && nv.state === 'ok');
-    if (msg) { msg.className = `field-msg ${hadIllegal?'err':nv.state}`; msg.textContent = hadIllegal ? '已拦截非法字符：姓名仅支持中文或英文字母' : (nv.msg || '\u00a0'); }
-    if (tag) { tag.className = `field-status-tag ${nv.state==='ok'?'ok':nv.state==='err'?'err':'muted'}`; tag.textContent = nv.state==='ok'?'✓ 合法':'仅中文或英文字母'; }
+    if (msg) {
+      if (hadIllegal) { msg.className = 'field-msg err'; msg.textContent = '仅中文或英文姓名'; }
+      else if (nv.state === 'err') { msg.className = 'field-msg err'; msg.textContent = nv.msg; }
+      else { msg.className = 'field-msg'; msg.innerHTML = '&nbsp;'; }
+    }
+    if (tag) { tag.className = 'field-status-tag'; tag.textContent = ''; }
   };
   const rpwd = document.getElementById('r-pwd');
   if (rpwd) rpwd.oninput = () => {
@@ -1922,7 +2295,7 @@ function bindEvents() {
     const pe = evaluatePassword(state.regPwd);
     document.getElementById('pwd-meter').dataset.lv = pe.lv;
     const tag = document.getElementById('r-pwd-tag');
-    tag.className = `field-status-tag ${pe.ok?'ok':state.regPwd?'err':'muted'}`;
+    tag.className = `field-status-tag ${state.regPwd && !pe.ok?'err':'muted'}`;
     tag.textContent = pe.label;
     rpwd.classList.toggle('error', !!state.regPwd && !pe.ok);
     rpwd.classList.toggle('valid', pe.ok);
@@ -1939,8 +2312,10 @@ function bindEvents() {
     rpwd2.classList.toggle('error', !!state.regPwd2 && !ok);
     rpwd2.classList.toggle('valid', !!state.regPwd2 && ok);
     const m = document.getElementById('r-pwd2-msg');
-    m.className = `field-msg ${!state.regPwd2?'':ok?'ok':'err'}`;
-    m.textContent = !state.regPwd2 ? '\u00a0' : ok ? '密码输入一致' : '两次输入的密码不一致';
+    if (m) {
+      if (state.regPwd2 && !ok) { m.className = 'field-msg err'; m.textContent = '两次输入的密码不一致'; }
+      else { m.className = 'field-msg'; m.innerHTML = '&nbsp;'; }
+    }
   };
   const ragree = document.getElementById('r-agree');
   if (ragree) ragree.onchange = () => { state.regAgree = ragree.checked; };
@@ -1975,7 +2350,7 @@ function bindEvents() {
   const ocrBtn = document.getElementById('btn-ocr-mock');
   if (ocrBtn) ocrBtn.onclick = () => {
     state.orgApplyData = { name: '华信智联科技有限公司', uscc: '91310000775785552L', legal: '林致远' };
-    toast('通义千问 qwen-vl-ocr 识别完成，信用代码通过 GB 32100 校验'); render();
+    render();
   };
   const usccInp = document.getElementById('oa-uscc');
   if (usccInp) usccInp.oninput = () => { state.orgApplyData.uscc = usccInp.value.toUpperCase(); if (state.orgApplyData.uscc.length === 18) render(); };
@@ -1991,7 +2366,7 @@ function bindEvents() {
   };
   const oaPrev = document.getElementById('oa-prev'); if (oaPrev) oaPrev.onclick = () => { state.orgApplyStep--; render(); };
 
-  // 空间选择悬停联动 3D 立方体定格与背景色
+  // 空间选择悬停联动三角 3D 轨迹翻定与背景色
   document.querySelectorAll('.ws-card').forEach(c => {
     c.onmouseenter = () => syncCubeAndTheme(c.dataset.pick);
     c.onclick = () => {
