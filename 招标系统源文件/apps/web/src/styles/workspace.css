@@ -1,0 +1,388 @@
+/* ===== KaiDo智采 v1.0 工作台外壳、安全组件、审批与三端拓展样式 ===== */
+.ws-seal-rail {
+  width: 40px;
+  height: 40px;
+  margin: 10px 0 8px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.ws-rail-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.ws-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ws-crumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  min-width: 0;
+}
+
+.ws-crumb b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ws-top-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.ws-switcher-wrap,
+.ws-menu-wrap {
+  position: relative;
+}
+
+.ws-switcher-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  font: 500 13px var(--f-body);
+  cursor: pointer;
+  border-radius: var(--r);
+}
+
+.ws-switcher-btn:hover {
+  background: var(--paper-2);
+}
+
+.ws-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 300px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 1px 0 var(--line), 0 12px 24px -16px rgba(21, 18, 15, 0.25);
+  z-index: 200;
+  padding: 6px;
+}
+
+.ws-dropdown-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.ws-dropdown-item:hover {
+  background: var(--paper-2);
+}
+
+.ws-dropdown-item.danger {
+  color: var(--seal);
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  padding-top: 10px;
+}
+
+.ws-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink);
+  font: 500 13.5px var(--f-body);
+}
+
+.ws-avatar-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ws-focus);
+  color: var(--gold-hi);
+  font: 700 12px/28px var(--f-display);
+  text-align: center;
+}
+
+.ws-countdown-pill {
+  background: var(--ws-focus);
+  color: var(--on-focus);
+  padding: 6px 14px;
+  font: 500 13px var(--f-mono);
+  letter-spacing: 0.06em;
+  border-radius: var(--r);
+}
+
+/* 水印层 */
+.watermark-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9000;
+  background-repeat: repeat;
+}
+
+/* 评审端防复制约束 */
+.expert-protected {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* OTP 输入组件 */
+.otp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 52px);
+  gap: 10px;
+}
+
+.otp-cell {
+  width: 52px;
+  height: 60px;
+  background: var(--field-bg);
+  border: 1px solid var(--field-line);
+  text-align: center;
+  font: 500 24px/60px var(--f-mono);
+  color: var(--ink);
+  border-radius: var(--r);
+  outline: 0;
+}
+
+.otp-cell:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px rgba(21, 18, 15, 0.2);
+}
+
+.otp-grid.shake {
+  animation: otp-shake 240ms var(--ease) 1;
+}
+
+@keyframes otp-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* 密码强度条 */
+.pwd-meter {
+  margin-top: 6px;
+}
+
+.pwd-meter-bars {
+  display: flex;
+  gap: 4px;
+  height: 3px;
+}
+
+.pwd-meter-bars i {
+  flex: 1;
+  background: var(--line);
+  transition: background 200ms;
+}
+
+.pwd-meter-bars i.lvl-1 { background: var(--seal); }
+.pwd-meter-bars i.lvl-2 { background: var(--warn); }
+.pwd-meter-bars i.lvl-3,
+.pwd-meter-bars i.lvl-4 { background: var(--ok); }
+
+.pwd-meter-rules {
+  list-style: none;
+  padding: 6px 0 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.pwd-meter-rules li.ok {
+  color: var(--ok);
+}
+
+/* 焦点条与指标卡 */
+.focus-banner {
+  background: var(--ws-focus);
+  color: var(--on-focus);
+  padding: 20px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.focus-banner .eyebrow {
+  color: var(--gold);
+}
+
+.focus-banner .btn {
+  border-color: var(--gold);
+  color: var(--gold-hi);
+}
+
+.focus-banner .btn:hover,
+.focus-banner .btn.primary {
+  background: var(--gold);
+  color: var(--ws-focus);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stack-md {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ai-box {
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--seal);
+  padding: 18px 20px;
+}
+
+.ai-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.ai-meta-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 26, 46, 0.52);
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.modal-card {
+  width: min(460px, 94vw);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 28px;
+}
+
+.forbidden-wrap {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 18px;
+  padding: 40px 20px;
+}
+
+.forbidden-wrap img {
+  max-width: min(440px, 90vw);
+  height: auto;
+}
+
+.sig-canvas {
+  width: 100%;
+  height: 160px;
+  border: 1px dashed var(--line-strong);
+  background: var(--field-bg);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.review-locked-box {
+  border: 1px dashed var(--line-strong);
+  background: var(--paper-2);
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--ink-2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.review-deviation-alert {
+  border-left: 2px solid var(--seal);
+  background: var(--danger-bg);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--seal);
+  margin-top: 8px;
+}
+
+.empty-state {
+  border: 1px dashed var(--line-strong);
+  padding: 36px 24px;
+  text-align: center;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 1024px) {
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

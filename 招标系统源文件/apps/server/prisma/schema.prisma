@@ -1,0 +1,259 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+enum WorkspaceType {
+  bidder
+  agency
+  expert
+}
+
+enum OrgType {
+  BIDDER
+  AGENCY
+  TENDERER
+}
+
+enum OrgStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  CLOSING
+  CLOSED
+}
+
+enum UserStatus {
+  ACTIVE
+  LOCKED
+  DELETING
+  DELETED
+}
+
+enum MemberStatus {
+  PENDING
+  ACTIVE
+  DISABLED
+}
+
+model User {
+  id                 String         @id @default(cuid())
+  dialCode           String         @default("+86")
+  phoneHash          String         @unique
+  phoneEnc           String
+  name               String
+  passwordHash       String
+  passwordHistory    String[]
+  passwordChangedAt  DateTime       @default(now())
+  mustChangePassword Boolean        @default(false)
+  totpSecretEnc      String?
+  recoveryCodes      String[]
+  status             UserStatus     @default(ACTIVE)
+  failedLoginCount   Int            @default(0)
+  lockedUntil        DateTime?
+  deleteRequestedAt  DateTime?
+  permVersion        Int            @default(1)
+  isQaActor          Boolean        @default(false)
+  adminRoles         String[]       @default([])
+  createdAt          DateTime       @default(now())
+  memberships        OrgMember[]
+  expertProfile      ExpertProfile?
+  sessions           Session[]
+}
+
+model Org {
+  id                String      @id @default(cuid())
+  type              OrgType
+  code              String      @unique
+  name              String
+  usccEnc           String
+  usccHash          String      @unique
+  legalRep          String?
+  address           String?
+  status            OrgStatus   @default(PENDING)
+  dekEnc            String
+  keyVersion        Int         @default(1)
+  policy            Json
+  aiTokenQuotaDaily Int         @default(2000000)
+  aiTokenUsedToday  Int         @default(0)
+  createdAt         DateTime    @default(now())
+  members           OrgMember[]
+}
+
+model OrgMember {
+  id         String       @id @default(cuid())
+  orgId      String
+  userId     String
+  employeeNo String
+  role       String
+  department String?
+  status     MemberStatus @default(PENDING)
+  joinedAt   DateTime     @default(now())
+  org        Org          @relation(fields: [orgId], references: [id])
+  user       User         @relation(fields: [userId], references: [id])
+
+  @@unique([orgId, userId])
+  @@unique([orgId, employeeNo])
+}
+
+model Session {
+  id           String         @id @default(cuid())
+  userId       String
+  familyId     String
+  refreshHash  String         @unique
+  ws           WorkspaceType?
+  orgId        String?
+  deviceName   String
+  deviceFp     String?
+  ip           String
+  city         String?
+  trustedUntil DateTime?
+  lastActiveAt DateTime       @default(now())
+  revokedAt    DateTime?
+  expiresAt    DateTime
+  user         User           @relation(fields: [userId], references: [id])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  orgId       String?
+  actorUserId String?
+  actorWs     String?
+  action      String
+  targetType  String?
+  targetId    String?
+  ip          String?
+  ua          String?
+  isQaActor   Boolean  @default(false)
+  detail      Json
+  createdAt   DateTime @default(now())
+  prevHash    String
+  hash        String
+
+  @@index([orgId, createdAt])
+}
+
+model ExpertProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  specialties String[]
+  workUnit    String
+  certNo      String
+  status      String
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+model Project {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  title        String
+  agencyOrgId  String?
+  tendererName String
+  method       String
+  region       String
+  industry     String
+  budgetCent   BigInt
+  ceilingEnc   String?
+  publishAt    DateTime?
+  deadlineAt   DateTime?
+  openingAt    DateTime?
+  stage        String
+  createdAt    DateTime  @default(now())
+}
+
+model BidProject {
+  id        String       @id @default(cuid())
+  orgId     String
+  projectId String?
+  title     String
+  stage     String
+  sealedAt  DateTime?
+  quoteEnc  String?
+  createdAt DateTime     @default(now())
+  sections  BidSection[]
+}
+
+model BidSection {
+  id           String     @id @default(cuid())
+  bidProjectId String
+  code         String
+  title        String
+  linkedScore  Float
+  assigneeId   String?
+  status       String
+  content      Json
+  version      Int        @default(1)
+  updatedAt    DateTime   @updatedAt
+  bidProject   BidProject @relation(fields: [bidProjectId], references: [id])
+}
+
+model TenderDocument {
+  id          String        @id @default(cuid())
+  orgId       String
+  ownerWs     WorkspaceType
+  fileName    String
+  fileKey     String
+  pages       Int
+  sha256      String
+  parseStatus String
+  analysis    Json?
+  createdAt   DateTime      @default(now())
+}
+
+model DocChunk {
+  id         String                      @id @default(cuid())
+  orgId      String
+  sourceType String
+  sourceId   String
+  page       Int
+  text       String
+  embedding  Unsupported("vector(1024)")?
+
+  @@index([orgId, sourceType, sourceId])
+}
+
+model ReviewAssignment {
+  id             String    @id @default(cuid())
+  projectId      String
+  expertUserId   String
+  isLeader       Boolean   @default(false)
+  windowStart    DateTime
+  windowEnd      DateTime
+  pledgeSignedAt DateTime?
+  pledgeDetail   Json?
+  status         String
+}
+
+model ReviewScore {
+  id           String    @id @default(cuid())
+  assignmentId String
+  bidderKey    String
+  criterionId  String
+  score        Float
+  reason       String?
+  aiRefScore   Float?
+  aiRefReason  String?
+  submittedAt  DateTime?
+
+  @@unique([assignmentId, bidderKey, criterionId])
+}
+
+model AiCallLog {
+  id        String   @id @default(cuid())
+  orgId     String?
+  userId    String
+  feature   String
+  model     String
+  inTokens  Int
+  outTokens Int
+  masked    Int
+  latencyMs Int
+  fallback  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

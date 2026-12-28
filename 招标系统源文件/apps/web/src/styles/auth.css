@@ -1,0 +1,635 @@
+/* ===== KaiDo智采 v1.0 登录模块专用样式（单屏锁死 · 1.8x 120° 3D 放射系统 · 国际区号）===== */
+html.auth-locked,
+body.auth-locked {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.auth-layout {
+  --split-x: 43%;
+  --triad-size: 498px;
+  --seal-size: 100px;
+  --core-size: 76px;
+  --auth-pad-left: 248px;
+  --auth-fit-scale: 1;
+  display: grid;
+  grid-template-columns: var(--split-x) minmax(0, 1fr);
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+  background: var(--paper);
+}
+
+.auth-side {
+  position: relative;
+  background: var(--ws-focus);
+  color: var(--on-focus);
+  padding: clamp(28px, 4.5vh, 52px) clamp(28px, 3.6vw, 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+  transition: background 480ms var(--ease);
+}
+
+.auth-side::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(241, 220, 166, 0.05) 0 1px, transparent 1px 96px),
+    radial-gradient(620px 380px at 88% 92%, rgba(201, 161, 90, 0.16), transparent 65%);
+}
+
+.auth-side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(640px 340px at 14% 16%, rgba(11, 26, 46, 0.62), transparent 72%);
+}
+
+.auth-rain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.62;
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.88) 45%, #000 100%);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.88) 45%, #000 100%);
+}
+
+.auth-top-copy {
+  position: relative;
+  z-index: 5;
+  max-width: none;
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-brand-name {
+  font: 900 22px/1 var(--f-display);
+  letter-spacing: 0.12em;
+  color: var(--on-focus);
+}
+
+.auth-brand-name em {
+  font-style: normal;
+  color: var(--seal);
+}
+
+.auth-slogan {
+  margin-top: clamp(28px, 4.5vh, 56px);
+  font: 900 clamp(22px, 2.3vw, 40px)/1.36 var(--f-display);
+  letter-spacing: 0.02em;
+  color: var(--on-focus);
+}
+
+.auth-slogan .slogan-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.auth-slogan em {
+  font-style: normal;
+  background: var(--gold-grad);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* 中央 120° 固定槽位 · 随机两角 3D 翻转放射系统（压于交界正中心，透明无框）*/
+.triad-anchor {
+  position: absolute;
+  left: var(--split-x);
+  top: 50%;
+  width: var(--triad-size);
+  height: var(--triad-size);
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.triad-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.triad-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--core-size);
+  height: var(--core-size);
+  transform: translate(-50%, -50%);
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  border: 2px solid var(--gold);
+  border-radius: 2px;
+  box-shadow: 0 8px 24px -10px rgba(11, 26, 46, 0.45);
+}
+
+.triad-seal {
+  position: absolute;
+  width: var(--seal-size);
+  height: var(--seal-size);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  filter: none;
+  will-change: transform;
+  border: 2px solid transparent;
+  border-radius: 2px;
+  transition: border-color 260ms var(--ease), box-shadow 260ms var(--ease);
+}
+
+.triad-seal.is-active {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 0 2px rgba(201, 161, 90, 0.55), 0 12px 26px -8px rgba(11, 26, 46, 0.55);
+}
+
+.triad-seal svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 右栏表单区（上下留白减半，主体视觉放大）*/
+.auth-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(9px, 1.5vh, 16px) clamp(24px, 4vw, 56px) clamp(7px, 1vh, 11px) var(--auth-pad-left);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.auth-fit-stage {
+  width: min(486px, 100%);
+  margin: auto 0;
+  transform: scale(var(--auth-fit-scale));
+  transform-origin: center center;
+}
+
+.auth-head-eyebrow {
+  font: 500 12px/1 var(--f-mono);
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+
+.auth-title {
+  margin-top: 8px;
+  font: 900 clamp(30px, 2.7vw, 36px)/1.18 var(--f-display);
+  color: var(--ink);
+}
+
+.auth-sub {
+  margin-top: 8px;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+
+.auth-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--seal);
+  font: 500 14.5px var(--f-body);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.auth-tabs button {
+  all: unset;
+  cursor: pointer;
+  padding: 10px 0;
+  font: 500 14px var(--f-body);
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+  position: relative;
+}
+
+.auth-tabs button[aria-selected="true"] {
+  color: var(--ink);
+}
+
+.auth-tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+}
+
+.auth-tabs button[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  right: -10px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  background: var(--seal);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.auth-form {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.auth-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.auth-field-tag {
+  font: 500 12px/1 var(--f-mono);
+  color: var(--seal);
+}
+
+.auth-input-box {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  background: var(--field-bg);
+  border: 1px solid var(--field-line);
+  border-radius: var(--r);
+  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+  position: relative;
+}
+
+.auth-input-box:focus-within {
+  border-color: var(--field-line-focus);
+  box-shadow: 0 0 0 1px var(--field-line-focus);
+}
+
+.auth-field.valid .auth-input-box {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 1px var(--ok);
+}
+
+.auth-field.invalid .auth-input-box {
+  border-color: var(--seal);
+  box-shadow: 0 0 0 1px var(--seal);
+  background: var(--danger-bg);
+}
+
+.auth-input-box input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0 14px;
+  font: 400 15.5px/1.2 var(--f-body);
+  color: var(--ink);
+}
+
+.auth-input-box input.mono {
+  font-family: var(--f-mono);
+}
+
+.auth-msg-slot {
+  min-height: 18px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--seal);
+}
+
+/* 国际区号输入与 A-Z 弹窗 */
+.dial-wrap {
+  position: relative;
+  height: 100%;
+  flex-shrink: 0;
+  border-right: 1px solid var(--line);
+}
+
+.dial-input,
+.dial-input:focus {
+  width: 90px;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0 10px 0 12px;
+  font: 500 16px/1.2 var(--f-mono);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--ink);
+  color: var(--ink);
+  text-align: left;
+}
+
+.dial-popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -1px;
+  width: 340px;
+  max-height: 300px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 1px 0 var(--line), 0 12px 24px -16px rgba(21, 18, 15, 0.25);
+  z-index: 600;
+  display: grid;
+  grid-template-columns: 1fr 24px;
+  overflow: hidden;
+}
+
+.dial-list {
+  max-height: 298px;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+.dial-group-head {
+  padding: 4px 12px;
+  font: 500 11px/1.4 var(--f-mono);
+  color: var(--ink-3);
+  background: var(--paper-2);
+}
+
+.dial-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  font: 400 13.5px/1.3 var(--f-body);
+  color: var(--ink);
+}
+
+.dial-item:hover,
+.dial-item.active {
+  background: var(--paper-2);
+  color: var(--seal);
+}
+
+.dial-item-en {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin-left: 6px;
+}
+
+.dial-item-code {
+  font: 500 13px var(--f-mono);
+  color: var(--ink-2);
+}
+
+.dial-az {
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.dial-az button {
+  all: unset;
+  width: 100%;
+  text-align: center;
+  font: 500 9.5px/1.12 var(--f-mono);
+  cursor: pointer;
+  color: var(--ink-2);
+}
+
+.dial-az button:hover {
+  color: var(--seal);
+  font-weight: 700;
+}
+
+.dial-az button.empty {
+  color: var(--ink-3);
+  opacity: 0.32;
+  cursor: default;
+}
+
+.auth-row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.auth-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.auth-submit {
+  width: 100%;
+  height: 56px;
+  font-size: 16px;
+  letter-spacing: 0.24em;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-3);
+  font: 500 11px var(--f-mono);
+  letter-spacing: 0.14em;
+  margin: 4px 0;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.auth-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.auth-secondary-row .btn {
+  height: 48px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+}
+
+.auth-foot {
+  width: min(486px, 100%);
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-3);
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+/* 企业开通步骤卡片（去除了繁杂描述与右侧文字，纯色块加粗高亮选中态）*/
+.type-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.type-card {
+  width: 100%;
+  text-align: left;
+  padding: 16px 18px;
+  border: 1px solid var(--field-line);
+  background: var(--field-bg);
+  cursor: pointer;
+  border-radius: var(--r);
+  transition: all 180ms var(--ease);
+}
+
+.type-card:hover {
+  border-color: var(--ink);
+  background: var(--paper-2);
+}
+
+.type-card.selected {
+  border: 1.5px solid var(--ink);
+  background: #dfd6c2;
+  box-shadow: inset 4px 0 0 var(--ink);
+}
+
+.type-card-title {
+  font: 700 16px/1.3 var(--f-display);
+  color: var(--ink);
+}
+
+.ws-select-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  cursor: pointer;
+  text-align: left;
+  transition: all 200ms var(--ease);
+}
+
+.ws-select-card:hover {
+  border-color: var(--seal);
+  background: var(--paper-2);
+  transform: translateX(4px);
+}
+
+/* 紧凑模式（ViewportFitGuard 自动触发）*/
+.auth-layout[data-density="compact"] .auth-input-box {
+  height: 46px;
+}
+.auth-layout[data-density="compact"] .dial-input,
+.auth-layout[data-density="compact"] .dial-input:focus {
+  font: 500 14.5px/1.2 var(--f-mono);
+}
+.auth-layout[data-density="compact"] .auth-submit {
+  height: 48px;
+}
+.auth-layout[data-density="compact"] .auth-secondary-row .btn {
+  height: 42px;
+}
+
+/* 四档跨分辨率锁屏参数 */
+@media (min-width: 1600px) and (min-height: 900px) {
+  .auth-layout {
+    --split-x: 44%;
+    --triad-size: 562px;
+    --seal-size: 112px;
+    --core-size: 82px;
+    --auth-pad-left: 276px;
+  }
+}
+
+@media (max-width: 1279px), (max-height: 760px) {
+  .auth-layout {
+    --split-x: 40%;
+    --triad-size: 404px;
+    --seal-size: 86px;
+    --core-size: 64px;
+    --auth-pad-left: 204px;
+  }
+}
+
+@media (max-width: 960px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: 116px minmax(0, 1fr);
+    --triad-size: 132px;
+    --seal-size: 32px;
+    --core-size: 24px;
+    --auth-pad-left: 20px;
+  }
+  .auth-side {
+    padding: 16px 20px;
+    justify-content: center;
+  }
+  .auth-slogan {
+    margin-top: 8px;
+    font-size: 18px;
+  }
+  .triad-anchor {
+    left: auto;
+    right: 16px;
+    top: 58px;
+    transform: translateY(-50%);
+  }
+  .auth-main {
+    height: auto;
+    padding: 12px 20px;
+  }
+}

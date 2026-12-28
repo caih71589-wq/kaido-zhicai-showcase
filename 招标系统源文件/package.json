@@ -1,22 +1,19 @@
 {
-  "name": "kaido-zhicai-showcase",
+  "name": "kaido-zhicai-monorepo",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "vite --port 5173 --host 127.0.0.1",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview --port 4173"
-  },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
-  },
-  "devDependencies": {
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
-    "typescript": "^5.7.2",
-    "vite": "^6.0.11"
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "npm run dev -w @kaido/web",
+    "dev:server": "npm run dev -w @kaido/server",
+    "build": "npm run build -w @kaido/shared && npm run build -w @kaido/server && npm run build -w @kaido/web",
+    "typecheck": "npm run typecheck -w @kaido/shared && npm run typecheck -w @kaido/server && npm run typecheck -w @kaido/web",
+    "test": "npm test -w @kaido/shared && npm test -w @kaido/server",
+    "seed": "npm run seed -w @kaido/server"
   }
 }

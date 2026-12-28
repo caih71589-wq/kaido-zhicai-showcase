@@ -1,51 +1,46 @@
-# KaiDo智采 — 智能招采全流程展示系统
+# KaiDo智采 v1.0 · 招投标三方协同 AI 工作平台（企业级全栈 Monorepo）
 
-基于 **React 18 + TypeScript + Vite** 构建的纯前端高仿真招采展示系统（零后端依赖，支持静态构建部署），采用 **「墨·朱 Ink & Vermilion v0.2」** 视觉设计体系。
+> **赛道**：产业服务与行业应用（覆盖企业内标书协同审批办公场景）
+> **AI 引擎**：通义千问 Qwen（阿里云百炼 DashScope OpenAI 兼容接口 + 六类敏感实体出域自动脱敏 + 离线自动兜底）
 
-> 详细功能拆解、交互细节与跨模块联动说明请参阅：[功能介绍文档.md](./功能介绍文档.md)
+---
 
-## 功能交付进度
-
-| 序号 | 板块名称 | 路由 | 状态 | 说明 |
-| :---: | :--- | :--- | :---: | :--- |
-| 01 | 门户大屏与商机雷达 | `/radar` | 已交付 | 海军蓝 Hero + 3D 金币与代码雨、AI 匹配推荐、即时扫描 |
-| 02 | 招标文件 AI 智能解读 | `/ai-reader` | 已交付 | 双栏 A4 原文预览、废标红线朱线溯源、评分拆解与流式追问 |
-| 03 | AI 标书智能编写工作台 | `/bid-writer` | 已交付 | 三栏协同编辑器（大纲树与 RAG 素材拖拽）、段落 AI 改写、40ms/字流式方案生成、偏离表与宣纸卷轴导出预览 |
-| 04 | 合规体检与防串标风控 | `/compliance` | 已交付 | 21 项落墨体检矩阵、AI 一键修正、关系图谱与双栏查重 Diff |
-| 05 | 远程开标大厅与 AI 评标 | `/opening-eval` | 已交付 | 海军蓝机械金锁开标大厅、SM4 批量解密、摇摆天平评标矩阵 |
-| 06 | 企业资质与 RAG 知识库 | `/knowledge` | 已交付 | 资质防盗水印核验、OCR 模拟入库、Top-3 向量切片检索 |
-| 07 | 全流程项目看板与演示中心 | `/projects` | 已交付 | 五列拖拽泳道看板、甘特图今日红线、7 步全链路演示控制台 |
-
-## 目录结构
+## 1. 工程架构（npm workspaces Monorepo）
 
 ```text
-├── 00-总控设计与集成规范.md     # 总控架构与美学规范
-├── 功能介绍文档.md               # 系统全功能与跨模块联动说明文档
-├── frontend-template/          # 墨·朱 v0.2 设计规范、Token 与组件速查
-├── modules/                    # 01–07 各板块设计文档
-├── public/                     # 静态图标资源
-└── src/
-    ├── assets/objects/         # 业务语义巨物 SVG（金币、朱印、公章、金锁、天平、卷轴）
-    ├── components/             # 共享 UI 原语、BrandLogo 与 DemoController
-    ├── context/                # DemoContext 全局演示状态机
-    ├── layouts/                # AppShell 全局外框（竖排导航 + 顶栏）
-    ├── mock/                   # 纯前端 Mock 数据契约与仿真数据集（含 bidEditorData.ts）
-    ├── modules/                # 01–07 业务板块独立实现（含 bid-writer/ 工作台）
-    └── styles/                 # tokens / app / components / modules / bid-writer 样式表
+招标系统源文件/
+├── packages/shared/       # @kaido/shared：三端类型、RBAC 权限矩阵、统一错误码、GB 32100 校验、区号与密码安全策略
+├── apps/server/           # @kaido/server：Fastify 5 企业级后端（RSA-OAEP 登录加密、AES-256-GCM/SM4 信封加密、HKDF 时间锁、SM3 审计链、通义千问 SSE、PDF/DOCX 解析与 .docx 导出、SQLite/PostgreSQL+pgvector）
+├── apps/web/              # @kaido/web：React 18 + Vite 6 + TypeScript + 本地化字体的三端隔离前端工程
+├── docker-compose.yml     # pgvector + Redis + Fastify Server + Nginx（安全响应头 + SSE 无缓冲反代）
+└── scripts/backup.sh      # AES-256 加密每日自动备份脚本
 ```
 
-## 本地运行与静态打包
+## 2. 本地一键运行
 
 ```bash
-# 安装依赖
+cd 招标系统源文件
+cp .env.example .env      # 如需真实调用通义千问，请填写 QWEN_API_KEY
 npm install
-
-# 启动开发预览 (http://127.0.0.1:5173)
-npm run dev
-
-# 类型检查与生产环境静态打包 (输出至 dist/)
 npm run build
+npm run dev               # 同时启动后端 http://127.0.0.1:8787 与前端 http://127.0.0.1:5173
+```
 
-# 本地预览打包产物 (http://localhost:4173)
-npm run preview
+## 3. 测试与灰盒验收账号
+
+| 空间 / 身份 | 登录方式 | 账号 | 密码 |
+| :--- | :--- | :--- | :--- |
+| 投标测试员（华信智联 `HXZL01`） | 密码登录 | `+86 11111111` | `123456abc` |
+| 招采测试员（正衡代理 `ZHZB01`） | 密码登录 | `+86 22222222` | `123456abc` |
+| 评标测试专家（评标组长） | 密码登录 | `+86 33333333` | `123456abc` |
+| 全局灰盒总管（含顶栏灰盒查验抽屉与三端切镜） | 企业员工登录 | `ROOT00` / `root` | `Root@2026#qa` |
+| 平台三员分立管理后台（`/admin`） | 企业员工登录 | `SYS000` / `root-admin` | `Root@2026#qa` |
+| 标准业务示例账号 | 密码登录 | `+86 13800000001 / 02 / 03` | `Kaido@2026` |
+
+## 4. Docker Compose 私有化部署
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+curl -I http://127.0.0.1/api/v1/system/time
 ```

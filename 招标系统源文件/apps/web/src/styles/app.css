@@ -1,0 +1,128 @@
+@import "./tokens.css";
+
+*{box-sizing:border-box;margin:0}
+html{background:var(--paper)}
+body{font:400 var(--t-base)/1.7 var(--f-body);color:var(--ink);-webkit-font-smoothing:antialiased;
+  /* 纸张颗粒：极淡噪点，去除“数字平面感” */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .07 0 0 0 0 .06 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+::selection{background:var(--seal);color:var(--paper)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.mono{font-family:var(--f-mono)}
+.eyebrow{font:500 var(--t-xs)/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+
+/* —— 外壳 —— */
+.shell{display:grid;grid-template-columns:88px minmax(0,1fr);min-height:100vh}
+.rail{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:8px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
+.brand-mark{width:28px;height:28px;display:block}
+.brand-text{writing-mode:vertical-rl;font:900 16px/1 var(--f-display);letter-spacing:.16em;white-space:nowrap;flex-shrink:0}
+.brand-text .brand-en{font-family:var(--f-mono);font-size:12px;font-weight:500;letter-spacing:.08em;margin-bottom:3px}
+.brand-text i{font-style:normal;color:var(--seal)}
+.nav{display:flex;flex-direction:column;gap:0;margin-top:auto;margin-bottom:auto;flex-shrink:0}
+.nav a{writing-mode:vertical-rl;font:500 var(--t-xs)/1 var(--f-body);letter-spacing:.12em;color:var(--ink-3);text-decoration:none;padding:4px 0;white-space:nowrap;position:relative;transition:color var(--dur) var(--ease)}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current]{color:var(--ink)}
+.nav a[aria-current]::before{content:"";position:absolute;left:-22px;top:50%;width:6px;height:6px;background:var(--seal);transform:translateY(-50%) rotate(45deg)}
+.nav a.pulse::before{content:"";position:absolute;left:-22px;top:50%;width:6px;height:6px;background:var(--seal);transform:translateY(-50%) rotate(45deg);animation:diamond-pulse 900ms var(--ease) 1}
+@keyframes diamond-pulse{0%{box-shadow:0 0 0 0 rgba(200,50,28,.55)}100%{box-shadow:0 0 0 10px rgba(200,50,28,0)}}
+
+main{min-width:0;padding:var(--s5) var(--s6) 96px;max-width:1440px;width:100%}
+
+/* —— 页头：大字编辑式 —— */
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line-strong);padding-bottom:var(--s4)}
+.head h1{font:900 var(--t-2xl)/1.1 var(--f-display);letter-spacing:-.01em}
+.head h1 em{font-style:normal;color:var(--seal)}
+.head p{color:var(--ink-2);margin-top:var(--s2);max-width:46ch}
+.head-actions{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+
+/* —— 印章标签（取代彩色胶囊）—— */
+.seal{display:inline-block;font:700 var(--t-xs)/1 var(--f-display);letter-spacing:.2em;padding:5px 7px 5px 9px;border:1.5px solid var(--seal);color:var(--seal);border-radius:var(--r);transform:rotate(-2deg);background:var(--seal-bg)}
+.seal.quiet{border-color:var(--ink-3);color:var(--ink-2);background:none;transform:none}
+
+/* —— 按钮 —— */
+.btn{font:500 var(--t-sm)/1 var(--f-body);letter-spacing:.12em;padding:14px 22px;border:1px solid var(--ink);background:none;color:var(--ink);cursor:pointer;border-radius:var(--r);transition:all var(--dur) var(--ease);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover{background:var(--seal);border-color:var(--seal)}
+.btn.sm{padding:8px 14px;font-size:var(--t-xs)}
+.btn.lg{height:52px;padding:0 28px;font-size:var(--t-base)}
+.btn.ghost{border-color:transparent;padding:8px 10px}
+.btn.ghost:hover{background:none;color:var(--seal);text-decoration:underline;text-underline-offset:4px}
+.btn.danger{border-color:var(--seal);color:var(--seal);background:none}
+.btn.danger:hover{background:var(--seal);color:var(--paper)}
+.btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+
+/* —— 加载步进方块（合规例外 2）—— */
+.spinner{display:inline-block;width:14px;height:14px;background:var(--seal);animation:spin 900ms steps(8) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* —— 数据：大数字 + 细线，不用卡片阴影 —— */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.stat{padding:var(--s3) var(--s4) var(--s3) 0;border-right:1px solid var(--line);padding-left:var(--s4)}
+.stat:first-child{padding-left:0}.stat:last-child{border:0}
+.stat b{display:block;font:400 clamp(48px,5vw,72px)/.95 var(--f-display);letter-spacing:-.04em;margin:var(--s2) 0 var(--s1);white-space:nowrap}
+.stat b sup{font:500 var(--t-sm) var(--f-mono);color:var(--seal);letter-spacing:0;margin-left:4px;vertical-align:top}
+.stat span{font-size:var(--t-sm);color:var(--ink-2)}
+
+/* —— 列表：账本式 —— */
+.ledger{margin-top:var(--s5)}
+.row{display:grid;grid-template-columns:56px 1fr 160px 120px 96px;gap:var(--s3);align-items:baseline;padding:var(--s3) 0;border-bottom:1px solid var(--line);cursor:pointer;position:relative;transition:padding var(--dur) var(--ease),background var(--dur)}
+.row:hover{padding-left:var(--s3);background:var(--paper-2)}
+.row:hover .ttl{color:var(--seal)}
+.row .idx{color:var(--ink-3);font-size:var(--t-sm)}
+.row .ttl{font:700 var(--t-lg)/1.4 var(--f-display);transition:color var(--dur)}
+.row .meta{font-size:var(--t-sm);color:var(--ink-2)}
+.row .amt{text-align:right;font-size:var(--t-lg)}
+
+/* —— 墨色焦点区（开标/倒计时）—— */
+.ink{background:var(--ink);color:var(--paper);padding:var(--s5);margin-top:var(--s5);display:flex;justify-content:space-between;align-items:center;position:relative;overflow:hidden}
+.ink .eyebrow{color:rgba(242,238,228,.5)}
+.ink .clock{font:400 var(--t-hero)/1 var(--f-mono);letter-spacing:-.05em}
+.ink::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border:1px solid rgba(242,238,228,.12);border-radius:50%;box-shadow:0 0 0 28px transparent,0 0 0 29px rgba(242,238,228,.08)}
+
+/* —— 入场：逐行落墨 —— */
+@keyframes drop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.reveal>*{animation:drop 700ms var(--ease) both;animation-delay:calc(var(--i,0)*70ms)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:focus-visible{outline:2px solid var(--seal);outline-offset:3px}
+
+/* ===== v1.0 商务化：顶栏 + 工作台焦点色主视觉 + 静态标印 ===== */
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:var(--s3);font-size:var(--t-sm);color:var(--ink-2)}
+.top .crumb b{color:var(--ink);font-weight:500}
+.top .user{display:flex;gap:var(--s3);align-items:center}
+.top .user i{width:28px;height:28px;border-radius:50%;background:var(--ws-focus);color:var(--gold-hi);font:700 12px/28px var(--f-display);text-align:center;font-style:normal}
+
+.hero{position:relative;background:var(--ws-focus);color:var(--on-focus);min-height:280px;margin-top:var(--s2);padding:var(--s4) var(--s6);overflow:hidden;
+  background-image:radial-gradient(900px 400px at 85% 100%,rgba(201,161,90,.16),transparent 60%),linear-gradient(var(--ws-focus),var(--ws-focus-2))}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(241,220,166,.05) 0 1px,transparent 1px 96px);pointer-events:none}
+.hero .copy{position:relative;z-index:2;max-width:580px}
+.hero .eyebrow{color:var(--gold)}
+.hero h1{font:900 var(--t-2xl)/1.15 var(--f-display);margin:var(--s2) 0 var(--s3)}
+.hero h1 em{font-style:normal;background:var(--gold-grad);-webkit-background-clip:text;color:transparent}
+.hero .big{font:400 var(--t-hero)/1 var(--f-display);letter-spacing:-.04em;background:var(--gold-grad);-webkit-background-clip:text;color:transparent}
+.hero .big small{font-size:.32em;margin-left:6px;letter-spacing:0}
+.hero p{color:var(--on-focus-2);margin:var(--s2) 0 var(--s4)}
+.hero .btn{border-color:var(--gold);color:var(--gold-hi)}
+.hero .btn:hover,.hero .btn.primary{background:var(--gold);color:var(--ws-focus);border-color:var(--gold)}
+.hero .btn.primary:hover{background:var(--gold-hi)}
+
+/* —— 巨物：“标”字朱印，压在页头，一次性盖印 —— */
+.stamp{position:absolute;right:var(--s6);top:-6px;width:168px;aspect-ratio:1;background:var(--seal);color:var(--paper);display:grid;place-items:center;
+  font:900 118px/1 var(--f-display);transform:rotate(-7deg);mix-blend-mode:multiply;opacity:.92;border-radius:var(--r);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='r'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23r)'/%3E%3C/svg%3E") center/cover;
+  box-shadow:inset 0 0 0 6px var(--seal),inset 0 0 0 9px var(--paper);animation:press .5s var(--ease) .35s both}
+@keyframes press{from{opacity:0;transform:rotate(-14deg) scale(1.5)}}
+.head{position:relative}
+@media (max-width:1100px){.stamp{display:none}}
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .rail{position:static;height:auto;flex-direction:row;padding:var(--s3) var(--s4);border-right:0;border-bottom:1px solid var(--line);gap:var(--s3);overflow-x:auto}
+  .brand{flex-direction:row;gap:8px}
+  .brand-mark{width:28px;height:28px}
+  .brand-text,.nav a{writing-mode:horizontal-tb;letter-spacing:.12em}
+  .nav{flex-direction:row;margin:0;gap:var(--s3)}
+  .nav a[aria-current]::before,.nav a.pulse::before{left:50%;top:auto;bottom:-4px;transform:translateX(-50%) rotate(45deg)}
+  main{padding:var(--s4)}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .row{grid-template-columns:40px 1fr auto;gap:var(--s2)}
+}
