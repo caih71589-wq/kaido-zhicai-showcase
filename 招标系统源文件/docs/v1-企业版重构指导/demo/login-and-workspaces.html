@@ -3,12 +3,24 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>KaiDo智采 v1.0 · 登录、三端工作台与企业安全交互引导 Demo</title>
+<title>KaiDo智采 v1.0 · 登录与三端协同系统交互参考</title>
+<!--
+================================================================================
+KaiDo智采 v1.0 交互引导 Demo（零外部依赖，双击离线运行）
+对应规范：00 ~ 05 全套重构指导文档
+
+【开发者 / 灰盒测试 root 账户说明】（已取消底部导览条与登录页快捷体验卡）
+1. 全局灰盒总管（登录后顶栏右上显示「灰盒查验」抽屉，可全量切镜查验）：
+   - 企业员工登录：企业代码 ROOT00  /  工号 root  /  密码 Root@2026#qa
+   - 或 密码登录：  +86 13999999999  /  密码 Root@2026#qa
+2. 触发 3D 立方体归属定格与背景切换测试（输入即联动，清空恢复循环体旋转）：
+   - 投标企业（投 · 海军蓝）：企业代码 HXZL01（工号 root-bidder）或手机号 13800000001
+   - 招标代理（招 · 松烟绿）：企业代码 ZHZB01（工号 root-agency）或手机号 13800000002
+   - 评标专家（评 · 檀褐）：  手机号 13800000003（密码 Kaido@2026）
+   - 系统后台三员分立：       企业代码 SYS000（工号 root-admin，密码 Root@2026#qa）
+================================================================================
+-->
 <style>
-/* ============================================================================
-   KaiDo智采 · 墨·朱 Ink & Vermilion v1.0 视觉参考实现
-   对应规范：04-视觉设计规范v1.0.md（零外部依赖，双击即可离线打开）
-   ============================================================================ */
 :root {
   --paper: #F2EEE4;
   --paper-2: #E9E3D3;
@@ -49,11 +61,24 @@
   --f-mono: "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 
   --t-xs: 12px; --t-sm: 13px; --t-base: 15px;
-  --t-lg: 20px; --t-xl: 28px; --t-2xl: 44px; --t-hero: clamp(64px,7vw,120px);
-  --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 40px; --s6: 64px;
+  --t-lg: 20px; --t-xl: 28px; --t-2xl: 44px; --t-hero: clamp(64px,7vw,118px);
   --r: 2px;
   --ease: cubic-bezier(.22,1,.36,1);
   --dur: 320ms;
+
+  /* 登录视口锁屏与几何参数 */
+  --split-x: 43%;
+  --cube-size: 188px;
+  --cube-half: 94px;
+  --auth-pad-left: 126px;
+  --auth-fit-scale: 1;
+}
+
+@media (min-width: 1600px) and (min-height: 900px) {
+  :root { --split-x: 44%; --cube-size: 212px; --cube-half: 106px; --auth-pad-left: 142px; }
+}
+@media (max-width: 1279px), (max-height: 760px) {
+  :root { --split-x: 40%; --cube-size: 156px; --cube-half: 78px; --auth-pad-left: 104px; }
 }
 
 [data-ws="bidder"] { --ws-focus: var(--ws-bidder); }
@@ -61,12 +86,18 @@
 [data-ws="expert"] { --ws-focus: var(--ws-expert); }
 
 * { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; background: var(--paper); color: var(--ink); font: 400 var(--t-base)/1.7 var(--f-body); -webkit-font-smoothing: antialiased; }
+html, body {
+  min-height: 100%; background: var(--paper); color: var(--ink);
+  font: 400 var(--t-base)/1.65 var(--f-body); -webkit-font-smoothing: antialiased;
+}
+html.auth-locked, body.auth-locked {
+  height: 100dvh; max-height: 100dvh; overflow: hidden !important; overscroll-behavior: none;
+}
 body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .07 0 0 0 0 .06 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 ::selection { background: var(--seal); color: var(--paper); }
-:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
 button, input, select { font: inherit; color: inherit; }
 .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .mono { font-family: var(--f-mono); }
@@ -75,11 +106,11 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---- 通用原语 ---- */
 .seal {
-  display: inline-block; font: 700 var(--t-xs)/1 var(--f-display); letter-spacing: .2em;
+  display: inline-block; font: 700 var(--t-xs)/1 var(--f-display); letter-spacing: .18em;
   padding: 5px 7px 5px 9px; border: 1.5px solid var(--seal); color: var(--seal);
   border-radius: var(--r); transform: rotate(-2deg); background: var(--seal-bg); white-space: nowrap;
 }
-.seal.quiet { border-color: var(--ink-3); color: var(--ink-2); background: none; transform: none; letter-spacing: .12em; }
+.seal.quiet { border-color: var(--ink-3); color: var(--ink-2); background: none; transform: none; letter-spacing: .1em; }
 .seal.ok { border-color: var(--ok); color: var(--ok); background: none; transform: none; }
 .seal.warn { border-color: var(--warn); color: var(--warn); background: none; transform: none; }
 
@@ -91,7 +122,7 @@ button, input, select { font: inherit; color: inherit; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  height: 44px; padding: 0 22px; font: 500 var(--t-sm)/1 var(--f-body); letter-spacing: .12em;
+  height: 44px; padding: 0 20px; font: 500 var(--t-sm)/1 var(--f-body); letter-spacing: .12em;
   border: 1px solid var(--ink); background: none; color: var(--ink);
   cursor: pointer; border-radius: var(--r); transition: all var(--dur) var(--ease); white-space: nowrap;
 }
@@ -100,170 +131,273 @@ button, input, select { font: inherit; color: inherit; }
 .btn.primary:hover:not(:disabled) { background: var(--seal); border-color: var(--seal); }
 .btn.danger { border-color: var(--seal); color: var(--seal); }
 .btn.danger:hover:not(:disabled) { background: var(--seal); color: var(--paper); }
-.btn.ghost { border-color: transparent; padding: 0 8px; height: auto; }
-.btn.ghost:hover:not(:disabled) { background: none; color: var(--seal); text-decoration: underline; text-underline-offset: 4px; }
-.btn.lg { height: 52px; padding: 0 28px; font-size: var(--t-base); }
-.btn.sm { height: 32px; padding: 0 14px; font-size: var(--t-xs); }
+.btn.lg { height: 48px; padding: 0 26px; font-size: var(--t-base); }
+.btn.sm { height: 32px; padding: 0 12px; font-size: var(--t-xs); }
 .btn.block { width: 100%; }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 
-.spinner {
-  width: 12px; height: 12px; background: var(--seal); display: inline-block;
-  animation: spin-step 900ms steps(8) infinite;
-}
+.spinner { width: 12px; height: 12px; background: var(--seal); display: inline-block; animation: spin-step 900ms steps(8) infinite; }
 @keyframes spin-step { to { transform: rotate(360deg); } }
 
-/* ---- 表单控件（v1.0 四边 1px 边框） ---- */
-.field-group { margin-bottom: 20px; }
-.field-label { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--t-sm); color: var(--ink-2); margin-bottom: 8px; }
-.field-wrap { position: relative; display: flex; gap: 10px; }
+/* ---- 表单与逐字符状态槽 ---- */
+.field-group { margin-bottom: 14px; position: relative; }
+.field-label { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--t-sm); color: var(--ink-2); margin-bottom: 6px; }
+.field-status-tag { font: 500 11px var(--f-mono); }
+.field-status-tag.ok { color: var(--ok); }
+.field-status-tag.err { color: var(--seal); }
+.field-status-tag.muted { color: var(--ink-3); }
+
+.field-wrap { position: relative; display: flex; gap: 8px; align-items: stretch; }
 .field {
-  width: 100%; height: 48px; padding: 0 14px; background: var(--field-bg);
+  width: 100%; height: 46px; padding: 0 14px; background: var(--field-bg);
   border: 1px solid var(--field-line); border-radius: var(--r);
   font: 400 var(--t-base)/1 var(--f-body); color: var(--ink);
-  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur);
 }
 .field:focus { outline: none; border-color: var(--field-line-focus); box-shadow: 0 0 0 3px rgba(21,18,15,.08); }
 .field.error { border-color: var(--seal); background: var(--danger-bg); }
-.field-prefix {
-  display: inline-flex; align-items: center; padding: 0 14px; height: 48px;
-  border: 1px solid var(--field-line); border-right: 0; background: var(--paper-2);
-  font: 500 var(--t-sm) var(--f-mono); color: var(--ink-2); border-radius: var(--r) 0 0 var(--r);
-}
-.field-wrap.has-prefix .field { border-radius: 0 var(--r) var(--r) 0; }
-.field-wrap.has-prefix { gap: 0; }
+.field.valid { border-color: rgba(47,93,78,.65); }
+
 .field-eye {
-  position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border: 0; background: none;
+  position: absolute; right: 3px; top: 3px; width: 40px; height: 40px; border: 0; background: none;
   display: grid; place-items: center; color: var(--ink-2); cursor: pointer;
 }
 .field-eye:hover { color: var(--ink); }
-.field-err {
-  display: flex; align-items: center; gap: 8px; margin-top: 6px;
-  font-size: var(--t-sm); color: var(--seal);
-}
-.field-err::before { content: ""; width: 6px; height: 6px; background: var(--seal); transform: rotate(45deg); flex-shrink: 0; }
-.field-hint { margin-top: 6px; font-size: var(--t-xs); color: var(--ink-3); }
 
-/* 密码强度条 */
-.pwd-meter { display: flex; gap: 4px; margin-top: 8px; }
+.field-msg {
+  min-height: 18px; margin-top: 4px; font-size: 12px; line-height: 1.4;
+  display: flex; align-items: center; gap: 6px; color: transparent;
+}
+.field-msg.err { color: var(--seal); }
+.field-msg.err::before { content: ""; width: 5px; height: 5px; background: var(--seal); transform: rotate(45deg); flex-shrink: 0; }
+.field-msg.ok { color: var(--ok); }
+.field-msg.hint { color: var(--ink-3); }
+
+/* 国际区号输入 + A-Z 弹窗 */
+.phone-combo { display: flex; position: relative; }
+.dial-input-wrap { position: relative; width: 96px; flex-shrink: 0; }
+.dial-input {
+  width: 100%; height: 46px; padding: 0 22px 0 10px; background: var(--paper-2);
+  border: 1px solid var(--field-line); border-right: 0; border-radius: var(--r) 0 0 var(--r);
+  font: 500 14px var(--f-mono); color: var(--ink); cursor: text;
+}
+.dial-input:focus { outline: none; border-color: var(--ink); background: var(--field-bg); }
+.dial-caret { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--ink-3); pointer-events: none; }
+.phone-combo .field { border-radius: 0 var(--r) var(--r) 0; flex: 1; }
+
+.dial-popup {
+  position: absolute; left: 0; top: calc(100% + 4px); width: 356px; max-width: calc(100vw - 32px);
+  height: 296px; z-index: 800; background: var(--card); border: 1px solid var(--line-strong);
+  border-radius: var(--r); box-shadow: 0 1px 0 var(--line), 0 14px 28px -14px rgba(21,18,15,.32);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.dial-popup-head {
+  padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--paper-2);
+  display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--ink-2);
+}
+.dial-popup-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 22px; overflow: hidden; }
+.dial-list { overflow-y: auto; padding: 4px 0; scroll-behavior: smooth; }
+.dial-group-hdr {
+  position: sticky; top: 0; background: var(--paper); padding: 3px 12px;
+  font: 700 11px var(--f-mono); color: var(--seal); border-bottom: 1px solid var(--line); z-index: 2;
+}
+.dial-opt {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 7px 12px; border: 0; background: none; cursor: pointer; text-align: left; font-size: 13px;
+}
+.dial-opt:hover, .dial-opt.active { background: var(--paper-2); }
+.dial-opt .en { font-size: 11px; color: var(--ink-3); margin-left: 6px; }
+.dial-opt .code { font: 500 12px var(--f-mono); color: var(--ink); flex-shrink: 0; }
+.dial-alpha {
+  border-left: 1px solid var(--line); background: var(--paper); display: flex; flex-direction: column;
+  justify-content: space-between; align-items: center; padding: 3px 0; user-select: none;
+}
+.dial-alpha button {
+  width: 100%; flex: 1; border: 0; background: none; padding: 0; cursor: pointer;
+  font: 500 9px/1 var(--f-mono); color: var(--ink-2); display: grid; place-items: center;
+}
+.dial-alpha button:hover:not(:disabled) { color: var(--seal); font-weight: 700; }
+.dial-alpha button:disabled { color: rgba(21,18,15,.18); cursor: default; }
+
+/* 密码强度条（≥8 位） */
+.pwd-meter { display: flex; gap: 4px; margin-top: 6px; }
 .pwd-meter i { flex: 1; height: 2px; background: var(--line); display: block; transition: background var(--dur) var(--ease); }
 .pwd-meter[data-lv="1"] i:nth-child(1) { background: var(--seal); }
 .pwd-meter[data-lv="2"] i:nth-child(-n+2) { background: var(--warn); }
 .pwd-meter[data-lv="3"] i:nth-child(-n+3) { background: var(--ok); }
 .pwd-meter[data-lv="4"] i { background: var(--ok); }
-.pwd-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 8px; font-size: var(--t-xs); color: var(--ink-3); }
-.pwd-rules span.pass { color: var(--ink); }
+.pwd-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; margin-top: 5px; font-size: 11px; color: var(--ink-3); }
+.pwd-rules span.pass { color: var(--ok); }
 
 /* Tabs */
-.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+.tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .tab-btn {
-  height: 44px; border: 0; background: none; padding: 0; cursor: pointer;
+  height: 40px; border: 0; background: none; padding: 0; cursor: pointer;
   font: 500 var(--t-base)/1 var(--f-body); color: var(--ink-3); position: relative;
-  transition: color var(--dur) var(--ease);
 }
-.tab-btn:hover { color: var(--ink); }
-.tab-btn[aria-selected="true"] { color: var(--ink); }
+.tab-btn:hover, .tab-btn[aria-selected="true"] { color: var(--ink); }
 .tab-btn[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); }
 
-/* ---- 顶部引导条（仅 Demo 说明用途） ---- */
-.demo-guide-bar {
-  position: fixed; bottom: 16px; right: 16px; z-index: 9500;
-  background: var(--card); border: 1px solid var(--line-strong); border-radius: var(--r);
-  padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  font-size: var(--t-xs);
-}
-.demo-guide-bar b { font-family: var(--f-mono); color: var(--seal); letter-spacing: .08em; }
-.demo-guide-bar button {
-  height: 26px; padding: 0 10px; border: 1px solid var(--line-strong); background: none;
-  font-size: 12px; cursor: pointer; border-radius: var(--r);
-}
-.demo-guide-bar button:hover, .demo-guide-bar button.active { background: var(--ink); color: var(--paper); }
-
 /* ============================================================================
-   1. 认证外框 AuthLayout（基准 1440×900）
+   1. 严格单屏锁定的认证布局 AuthLayout + 鎏金货币雨 + 蓝黄交界 3D 魔方立方体
    ============================================================================ */
-.auth-layout { display: grid; grid-template-columns: 600px minmax(0,1fr); min-height: 100vh; }
+.auth-layout {
+  position: relative; width: 100vw; height: 100dvh; max-height: 100dvh; overflow: hidden;
+  display: grid; grid-template-columns: var(--split-x) minmax(0, 1fr);
+}
 .auth-brand {
-  position: relative; background: var(--ws-focus); color: var(--on-focus);
-  padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between;
-  overflow: hidden; transition: background 320ms var(--ease);
-  background-image: radial-gradient(600px 300px at 90% 100%, rgba(201,161,90,.14), transparent 60%);
+  position: relative; height: 100%; background: var(--ws-focus); color: var(--on-focus);
+  padding: clamp(32px, 5vh, 56px) clamp(32px, 4vw, 60px);
+  overflow: hidden; transition: background 480ms var(--ease);
+  background-image: radial-gradient(640px 360px at 88% 92%, rgba(201,161,90,.16), transparent 62%);
 }
+/* 保留条状蓝色背景 */
 .auth-brand::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(90deg, rgba(241,220,166,.05) 0 1px, transparent 1px 96px);
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(241,220,166,.055) 0 1px, transparent 1px 96px);
 }
-.auth-brand > * { position: relative; z-index: 1; }
+/* 货币变化鎏金特效（z-index: 1，严格位于 3D 立方体下层） */
+.auth-gold-rain {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: .72;
+  mask-image: radial-gradient(ellipse 85% 85% at 62% 58%, #000 45%, rgba(0,0,0,.35) 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 85% at 62% 58%, #000 45%, rgba(0,0,0,.35) 100%);
+}
+.auth-top-copy { position: relative; z-index: 5; max-width: 440px; }
 .auth-logo-row { display: flex; align-items: center; gap: 12px; }
 .auth-logo-name { font: 900 22px/1 var(--f-display); letter-spacing: .08em; color: var(--on-focus); }
 .auth-logo-name .en { font-family: var(--f-mono); font-size: 17px; font-weight: 500; margin-right: 4px; }
 .auth-logo-name i { font-style: normal; color: var(--seal); }
-.auth-hero-copy { margin-top: 40px; }
-.auth-hero-copy .eyebrow { color: var(--gold); }
-.auth-hero-copy h1 { font: 900 40px/1.25 var(--f-display); margin: 14px 0 14px; color: var(--on-focus); }
-.auth-hero-copy h1 em { font-style: normal; background: var(--gold-grad); -webkit-background-clip: text; color: transparent; }
-.auth-hero-copy p { font-size: var(--t-base); color: var(--on-focus-2); max-width: 430px; }
-.auth-ill { width: 320px; max-width: 100%; margin: 20px 0 12px; display: block; }
-.auth-tri-list { list-style: none; padding: 0; margin: 8px 0 24px; border-top: 1px solid var(--on-focus-line); }
-.auth-tri-list li {
-  display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: center;
-  min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--on-focus-line);
+.auth-slogan {
+  margin-top: clamp(28px, 5.2vh, 64px);
+  font: 900 clamp(30px, 3.1vw, 46px)/1.32 var(--f-display); letter-spacing: .03em; color: var(--on-focus);
+  text-shadow: 0 2px 18px rgba(0,0,0,.28);
 }
-.auth-tri-list strong { font: 700 14px var(--f-display); color: var(--on-focus); display: block; line-height: 1.3; }
-.auth-tri-list span { font-size: 12px; color: var(--on-focus-2); }
-.auth-pledge { display: flex; align-items: center; gap: 8px; font: 400 12px var(--f-mono); color: var(--on-focus-2); }
+.auth-slogan em { font-style: normal; background: var(--gold-grad); -webkit-background-clip: text; color: transparent; }
 
-.auth-main {
-  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  padding: 40px 48px 28px; min-height: 100vh;
+/* ---- 蓝黄交界正中心：真 3D 魔方立方体（以中心 K 为圆心，z-index: 20 位于鎏金雨之上） ---- */
+.cube-anchor {
+  position: absolute; left: var(--split-x); top: 50%; transform: translate(-50%, -50%);
+  z-index: 20; width: var(--cube-size); height: var(--cube-size);
+  perspective: 1100px; pointer-events: none;
 }
-.auth-box { width: 100%; max-width: 440px; margin: auto 0; }
-.auth-box h2 { font: 900 var(--t-xl)/1.2 var(--f-display); margin-top: 10px; }
-.auth-sub { margin-top: 8px; font-size: var(--t-sm); color: var(--ink-2); margin-bottom: 24px; }
+/* 中心柔和底座光晕 */
+.cube-anchor::before {
+  content: ""; position: absolute; inset: -24%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(201,161,90,.22) 0%, rgba(201,161,90,.06) 48%, transparent 72%);
+}
+.tri-cube {
+  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+  transition: transform 780ms cubic-bezier(.22,1,.36,1);
+}
+.tri-cube.spinning {
+  animation: cube-rubik-orbit 15s cubic-bezier(.45,.05,.25,1) infinite;
+}
+/* 魔方式三轴体旋转（正方体立体翻滚，非二维圆转） */
+@keyframes cube-rubik-orbit {
+  0%   { transform: rotateX(-20deg) rotateY(-28deg) rotateZ(0deg); }
+  18%  { transform: rotateX(-20deg) rotateY(62deg)  rotateZ(0deg); }
+  34%  { transform: rotateX(70deg)  rotateY(62deg)  rotateZ(0deg); }
+  52%  { transform: rotateX(70deg)  rotateY(152deg) rotateZ(90deg); }
+  70%  { transform: rotateX(-20deg) rotateY(152deg) rotateZ(90deg); }
+  86%  { transform: rotateX(-20deg) rotateY(242deg) rotateZ(0deg); }
+  100% { transform: rotateX(-20deg) rotateY(332deg) rotateZ(0deg); }
+}
+/* 归属确定态：平滑体旋转定格，使对应「投/招/评」面精确朝向正左侧（-28° Y, -12° X） */
+.tri-cube.lock-bidder { transform: rotateX(-12deg) rotateY(-28deg) rotateZ(0deg); }
+.tri-cube.lock-agency { transform: rotateX(-12deg) rotateY(-118deg) rotateZ(0deg); }
+.tri-cube.lock-expert { transform: rotateX(-12deg) rotateY(62deg) rotateZ(0deg); }
+
+/* 立方体 6 个立体面（带 3×3 魔方黄铜金分格线） */
+.cube-face {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border: 1.5px solid rgba(201,161,90,.78);
+  background-size: 33.333% 33.333%;
+  box-shadow: inset 0 0 22px rgba(0,0,0,.35);
+  backface-visibility: visible;
+}
+.cube-face::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(201,161,90,.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(201,161,90,.24) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+.cube-face.f-bidder { background-color: rgba(11,26,46,.82); }
+.cube-face.f-agency { background-color: rgba(16,38,31,.82); }
+.cube-face.f-expert { background-color: rgba(42,28,21,.82); }
+.cube-face.is-active {
+  border: 2px solid var(--gold-hi);
+  box-shadow: inset 0 0 28px rgba(201,161,90,.28), 0 0 24px rgba(201,161,90,.25);
+}
+
+.cube-face.front  { transform: translateZ(var(--cube-half)); }
+.cube-face.back   { transform: rotateY(180deg) translateZ(var(--cube-half)); }
+.cube-face.right  { transform: rotateY(90deg) translateZ(var(--cube-half)); }
+.cube-face.left   { transform: rotateY(-90deg) translateZ(var(--cube-half)); }
+.cube-face.top    { transform: rotateX(90deg) translateZ(var(--cube-half)); }
+.cube-face.bottom { transform: rotateX(-90deg) translateZ(var(--cube-half)); }
+
+.cube-face-inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cube-face-sub { font: 500 10px/1 var(--f-mono); letter-spacing: .22em; color: var(--gold-hi); opacity: .9; }
+
+/* 立方体圆心 K 晶核（十字正交平面，保证任意角度均以 K 为圆心） */
+.cube-core { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; transform-style: preserve-3d; }
+.cube-core-plane {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(242,238,228,.92); border: 1.5px solid var(--gold);
+  box-shadow: 0 0 18px rgba(241,220,166,.35);
+}
+.cube-core-plane.p2 { transform: rotateY(90deg); }
+.cube-core-plane.p3 { transform: rotateX(90deg); }
+
+/* 右栏表单区（严格锁死单屏 + 左侧安全避让立方体） */
+.auth-main {
+  position: relative; height: 100dvh; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  padding: clamp(18px, 3vh, 32px) clamp(24px, 3vw, 48px) clamp(14px, 2vh, 22px) var(--auth-pad-left);
+}
+.auth-fit-stage {
+  width: 100%; max-width: 420px; margin: auto 0;
+  transform: scale(var(--auth-fit-scale)); transform-origin: center center;
+}
+.auth-box h2 { font: 900 clamp(24px, 2.2vw, 28px)/1.2 var(--f-display); margin-top: 6px; }
+.auth-sub { margin-top: 6px; font-size: var(--t-sm); color: var(--ink-2); margin-bottom: 18px; }
 .auth-sub a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 1px; cursor: pointer; }
 .auth-sub a:hover { color: var(--seal); border-color: var(--seal); }
-.auth-row-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: var(--t-sm); color: var(--ink-2); }
-.check-inline { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.check-inline input { width: 15px; height: 15px; accent-color: var(--ink); }
-.auth-divider { display: flex; align-items: center; gap: 14px; margin: 24px 0 18px; color: var(--ink-3); font: 500 12px var(--f-mono); }
+.auth-row-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-size: var(--t-sm); color: var(--ink-2); }
+.check-inline { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.check-inline input { width: 14px; height: 14px; accent-color: var(--ink); }
+.auth-divider { display: flex; align-items: center; gap: 14px; margin: 18px 0 14px; color: var(--ink-3); font: 500 11px var(--f-mono); }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.auth-secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.judge-box {
-  margin-top: 24px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
-}
-.judge-btns { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 12px 0 8px; }
-.judge-btn {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  height: 38px; border: 1px solid var(--line-strong); background: var(--paper);
-  font-size: var(--t-xs); cursor: pointer; border-radius: var(--r); transition: all var(--dur) var(--ease);
-}
-.judge-btn:hover { background: var(--ink); color: var(--paper); }
-.auth-foot { width: 100%; max-width: 440px; text-align: center; font-size: 12px; color: var(--ink-3); padding-top: 24px; }
+.auth-secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auth-foot { width: 100%; max-width: 420px; text-align: center; font-size: 11px; color: var(--ink-3); flex-shrink: 0; }
 
-/* 空间选择卡片 */
+/* 紧凑密度态（小屏自动启用） */
+.auth-layout[data-density="compact"] .field { height: 42px; font-size: 14px; }
+.auth-layout[data-density="compact"] .dial-input { height: 42px; }
+.auth-layout[data-density="compact"] .field-group { margin-bottom: 10px; }
+.auth-layout[data-density="compact"] .auth-sub { margin-bottom: 12px; }
+.auth-layout[data-density="compact"] .tabs { margin-bottom: 12px; }
+
+/* 空间选择卡片 & 企业开通步骤 */
 .ws-card {
-  display: grid; grid-template-columns: 48px 1fr auto; gap: 16px; align-items: center;
-  min-height: 88px; padding: 16px 20px; background: var(--card); border: 1px solid var(--line);
-  margin-bottom: 12px; cursor: pointer; border-radius: var(--r);
+  display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center;
+  min-height: 74px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line);
+  margin-bottom: 10px; cursor: pointer; border-radius: var(--r);
   transition: padding-left var(--dur) var(--ease), border-color var(--dur), background var(--dur);
 }
-.ws-card:hover { padding-left: 32px; background: var(--paper-2); border-color: var(--ink); }
-.ws-card h3 { font: 700 18px/1.3 var(--f-display); }
-.ws-card p { font-size: var(--t-xs); color: var(--ink-2); margin-top: 4px; }
-
-/* 企业开通步骤条 */
-.step-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 24px; }
-.step-item { border-top: 2px solid var(--line); padding-top: 8px; font: 500 12px var(--f-mono); color: var(--ink-3); }
+.ws-card:hover { padding-left: 26px; background: var(--paper-2); border-color: var(--ink); }
+.ws-card h3 { font: 700 16px/1.3 var(--f-display); }
+.ws-card p { font-size: 12px; color: var(--ink-2); margin-top: 3px; }
+.step-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 16px; }
+.step-item { border-top: 2px solid var(--line); padding-top: 6px; font: 500 11px var(--f-mono); color: var(--ink-3); }
 .step-item.active { border-color: var(--ink); color: var(--ink); }
 .step-item.done { border-color: var(--ok); color: var(--ok); }
-.type-card {
-  border: 1px solid var(--line); background: var(--card); padding: 14px 16px; margin-bottom: 10px;
-  cursor: pointer; border-radius: var(--r); display: flex; justify-content: space-between; align-items: center;
-}
+.type-card { border: 1px solid var(--line); background: var(--card); padding: 11px 14px; margin-bottom: 8px; cursor: pointer; border-radius: var(--r); display: flex; justify-content: space-between; align-items: center; }
 .type-card.selected { border-color: var(--ink); background: var(--paper-2); }
 
 /* ============================================================================
-   2. 工作台外壳 WorkspaceShell
+   2. 工作台外壳 WorkspaceShell（含 Root 灰盒查验右上抽屉，无底部条）
    ============================================================================ */
 .shell { display: grid; grid-template-columns: 88px minmax(0,1fr); min-height: 100vh; position: relative; }
 .rail {
@@ -277,8 +411,7 @@ button, input, select { font: inherit; color: inherit; }
 .rail-nav { display: flex; flex-direction: column; gap: 2px; margin: auto 0; width: 100%; align-items: center; }
 .rail-nav button {
   writing-mode: vertical-rl; font: 500 13px/1 var(--f-body); letter-spacing: .12em;
-  color: var(--ink-3); border: 0; background: none; padding: 8px 4px; cursor: pointer;
-  position: relative; transition: color var(--dur) var(--ease);
+  color: var(--ink-3); border: 0; background: none; padding: 8px 4px; cursor: pointer; position: relative;
 }
 .rail-nav button:hover, .rail-nav button[aria-current="page"] { color: var(--ink); }
 .rail-nav button[aria-current="page"]::before {
@@ -296,151 +429,104 @@ button, input, select { font: inherit; color: inherit; }
 .ws-main { min-width: 0; padding: 24px 56px 96px; max-width: 1440px; width: 100%; }
 .top {
   display: flex; justify-content: space-between; align-items: center; height: 56px;
-  border-bottom: 1px solid var(--line); margin-bottom: 28px; font-size: var(--t-sm); color: var(--ink-2);
-  gap: 16px;
+  border-bottom: 1px solid var(--line); margin-bottom: 28px; font-size: var(--t-sm); color: var(--ink-2); gap: 14px;
 }
-.top-left, .top-right { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.top-left, .top-right { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .top .crumb b { color: var(--ink); font-weight: 500; }
-.proj-select {
-  border: 0; border-bottom: 1px solid var(--line-strong); background: none;
-  font: 500 var(--t-sm) var(--f-body); padding: 4px 2px; max-width: 260px; cursor: pointer;
-}
+.proj-select { border: 0; border-bottom: 1px solid var(--line-strong); background: none; font: 500 var(--t-sm) var(--f-body); padding: 4px 2px; max-width: 260px; cursor: pointer; }
 .ws-switcher-wrap { position: relative; }
-.ws-switcher-btn {
-  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
-  border: 1px solid var(--line); background: var(--card); border-radius: var(--r);
-  font-size: var(--t-xs); cursor: pointer;
-}
+.ws-switcher-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--line); background: var(--card); border-radius: var(--r); font-size: var(--t-xs); cursor: pointer; }
 .ws-switcher-btn:hover { border-color: var(--ink); }
 .popover {
-  position: absolute; right: 0; top: calc(100% + 6px); width: 320px; z-index: 500;
+  position: absolute; right: 0; top: calc(100% + 6px); width: 290px; z-index: 500;
   background: var(--card); border: 1px solid var(--line-strong); border-radius: var(--r);
   box-shadow: 0 1px 0 var(--line), 0 12px 24px -16px rgba(21,18,15,.25); padding: 8px;
 }
-.popover-item {
-  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px;
-  border: 0; background: none; text-align: left; cursor: pointer; border-radius: var(--r);
-}
+.popover-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: var(--r); }
 .popover-item:hover { background: var(--paper-2); }
 .popover-item.danger { color: var(--seal); }
 .popover-sep { height: 1px; background: var(--line); margin: 6px 0; }
-.avatar-btn {
-  display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer;
-}
-.avatar-circle {
-  width: 28px; height: 28px; border-radius: 50%; background: var(--ws-focus); color: var(--gold-hi);
-  font: 700 12px/28px var(--f-display); text-align: center;
-}
+.avatar-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer; }
+.avatar-circle { width: 28px; height: 28px; border-radius: 50%; background: var(--ws-focus); color: var(--gold-hi); font: 700 12px/28px var(--f-display); text-align: center; }
 
-/* 页头与焦点块 */
-.head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid var(--line-strong); padding-bottom: 20px; margin-bottom: 28px; position: relative; gap: 16px; flex-wrap: wrap; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid var(--line-strong); padding-bottom: 20px; margin-bottom: 28px; gap: 16px; flex-wrap: wrap; }
 .head h1 { font: 900 var(--t-2xl)/1.1 var(--f-display); letter-spacing: -.01em; }
 .head h1 em { font-style: normal; color: var(--seal); }
-.head p { color: var(--ink-2); margin-top: 8px; max-width: 56ch; font-size: var(--t-sm); }
+.head p { color: var(--ink-2); margin-top: 8px; max-width: 58ch; font-size: var(--t-sm); }
 .head-actions { display: flex; gap: 10px; align-items: center; }
 
 .focus-banner {
-  position: relative; background: var(--ws-focus); color: var(--on-focus); padding: 32px 44px;
+  position: relative; background: var(--ws-focus); color: var(--on-focus); padding: 30px 42px;
   margin-bottom: 28px; overflow: hidden;
   background-image: radial-gradient(700px 300px at 88% 100%, rgba(201,161,90,.16), transparent 60%);
 }
-.focus-banner::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(90deg, rgba(241,220,166,.05) 0 1px, transparent 1px 96px);
-}
+.focus-banner::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, rgba(241,220,166,.05) 0 1px, transparent 1px 96px); }
 .focus-banner > * { position: relative; z-index: 1; }
 .focus-banner .eyebrow { color: var(--gold); }
-.focus-banner .big-num {
-  font: 400 var(--t-hero)/1 var(--f-display); letter-spacing: -.04em;
-  background: var(--gold-grad); -webkit-background-clip: text; color: transparent;
-}
-.focus-banner .stamp-static { position: absolute; right: 44px; top: 50%; transform: translateY(-50%) rotate(-7deg); width: 148px; height: 148px; opacity: .9; }
+.focus-banner .big-num { font: 400 var(--t-hero)/1 var(--f-display); letter-spacing: -.04em; background: var(--gold-grad); -webkit-background-clip: text; color: transparent; }
+.focus-banner .stamp-static { position: absolute; right: 44px; top: 50%; transform: translateY(-50%) rotate(-7deg); width: 140px; height: 140px; opacity: .9; }
 
-/* 统计条 */
 .stats { display: grid; grid-template-columns: repeat(4,1fr); border-bottom: 1px solid var(--line); margin-bottom: 28px; }
 .stat { padding: 14px 20px; border-right: 1px solid var(--line); }
 .stat:first-child { padding-left: 0; }
 .stat:last-child { border-right: 0; }
-.stat b { display: block; font: 400 44px/1 var(--f-display); letter-spacing: -.03em; margin: 10px 0 6px; }
+.stat b { display: block; font: 400 42px/1 var(--f-display); letter-spacing: -.03em; margin: 10px 0 6px; }
 .stat b sup { font: 500 13px var(--f-mono); color: var(--seal); margin-left: 4px; }
 .stat span { font-size: var(--t-sm); color: var(--ink-2); }
 
-/* 表格 & 面板 */
 .panel { background: var(--card); border: 1px solid var(--line); padding: 20px 24px; border-radius: var(--r); }
 .tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
-.tbl th {
-  text-align: left; font: 500 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase;
-  color: var(--ink-3); padding: 12px 10px; border-bottom: 1px solid var(--line-strong);
-}
-.tbl td { padding: 14px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl th { text-align: left; font: 500 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 12px 10px; border-bottom: 1px solid var(--line-strong); }
+.tbl td { padding: 13px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .tbl tr:hover td { background: var(--paper-2); }
-
-/* 双栏阅读 / 审查 */
 .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.a4-doc { background: var(--card); border: 1px solid var(--line); padding: 28px 32px; font-size: 14px; line-height: 1.9; }
+.split-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; }
+.a4-doc { background: var(--card); border: 1px solid var(--line); padding: 26px 30px; font-size: 14px; line-height: 1.9; }
 .a4-doc .hl { background: var(--seal-bg); border-bottom: 1.5px solid var(--seal); padding: 1px 3px; }
 .review-item { border: 1px solid var(--line); background: var(--card); padding: 16px 18px; margin-bottom: 12px; border-left: 3px solid var(--seal); }
 .review-item.fixed { border-left-color: var(--ok); opacity: .82; }
-.review-item h4 { font: 700 15px var(--f-display); margin-bottom: 6px; }
-
-/* 评审防锚定解锁区 */
-.ai-locked-box {
-  border: 1px dashed var(--field-line); padding: 18px 20px; background: var(--paper-2);
-  display: flex; justify-content: space-between; align-items: center; gap: 16px;
-}
+.ai-locked-box { border: 1px dashed var(--field-line); padding: 18px 20px; background: var(--paper-2); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .ai-unlocked-box { border: 1px solid var(--line); border-left: 3px solid var(--seal); background: var(--card); padding: 16px 20px; }
-
-/* 403 封条页 */
 .forbidden-wrap { text-align: center; padding: 64px 24px; max-width: 560px; margin: 0 auto; }
 .forbidden-wrap h2 { font: 900 28px var(--f-display); margin: 20px 0 10px; }
 .forbidden-wrap p { color: var(--ink-2); margin-bottom: 24px; }
 
-/* 水印层 */
 .wm-layer { position: fixed; inset: 0; pointer-events: none; z-index: 8000; }
-
-/* 抽屉与弹窗 */
 .backdrop { position: fixed; inset: 0; background: rgba(21,18,15,.42); z-index: 9000; display: grid; place-items: center; padding: 24px; }
 .modal { width: 100%; max-width: 460px; background: var(--paper); border: 1px solid var(--line-strong); padding: 28px; border-radius: var(--r); }
 .modal h3 { font: 900 20px var(--f-display); margin-bottom: 10px; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
-
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .drawer-backdrop { position: fixed; inset: 0; background: rgba(21,18,15,.36); z-index: 9000; display: flex; justify-content: flex-end; }
-.drawer { width: 100%; max-width: 480px; height: 100%; background: var(--paper); border-left: 1px solid var(--line-strong); padding: 32px; overflow-y: auto; }
+.drawer { width: 100%; max-width: 460px; height: 100%; background: var(--paper); border-left: 1px solid var(--line-strong); padding: 28px; overflow-y: auto; }
+.qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 18px; }
+.qa-kv { font: 400 12px/1.7 var(--f-mono); background: var(--card); border: 1px solid var(--line); padding: 12px; margin-bottom: 16px; }
 
-.toast {
-  position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9900;
-  background: var(--ink); color: var(--paper); padding: 12px 22px; font-size: var(--t-sm);
-  border-radius: var(--r); letter-spacing: .04em;
-}
-
-/* 一次性落印动画 */
+.toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 9900; background: var(--ink); color: var(--paper); padding: 11px 20px; font-size: var(--t-sm); border-radius: var(--r); letter-spacing: .04em; max-width: 90vw; }
 @keyframes stamp-press { from { opacity: 0; transform: scale(1.45) rotate(-14deg); } to { opacity: .94; transform: rotate(-7deg); } }
 .stamp-once { animation: stamp-press 480ms var(--ease) both; }
-
-/* 评审端防复制样式提示 */
 .expert-protected { user-select: none; -webkit-user-select: none; }
 
-@media (max-width: 1100px) {
-  .auth-layout { grid-template-columns: 420px minmax(0,1fr); }
-  .auth-ill { display: none; }
-}
 @media (max-width: 960px) {
-  .auth-layout { grid-template-columns: 1fr; }
-  .auth-brand { padding: 28px 24px; }
-  .auth-tri-list, .auth-pledge { display: none; }
+  .auth-layout { grid-template-columns: 1fr; grid-template-rows: 116px minmax(0, 1fr); }
+  .auth-brand { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .auth-slogan { margin-top: 6px; font-size: 20px; }
+  .cube-anchor { left: calc(100% - 66px); top: 58px; --cube-size: 82px; --cube-half: 41px; }
+  .auth-main { height: auto; padding: 16px 20px 14px; }
   .shell { grid-template-columns: 1fr; }
   .rail { position: static; height: auto; flex-direction: row; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
   .rail-brand-text, .rail-nav button { writing-mode: horizontal-tb; }
   .rail-nav { flex-direction: row; overflow-x: auto; }
   .ws-main { padding: 20px; }
-  .stats, .split-2 { grid-template-columns: 1fr; }
+  .stats, .split-2, .split-3 { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .tri-cube.spinning { animation: none !important; transform: rotateX(-16deg) rotateY(-28deg); }
+  * { transition: none !important; }
+}
 </style>
 </head>
 <body>
 
-<!-- 内联图标集（对应 ../assets/icons.svg，内联以保证 file:// 离线零 CORS 报错） -->
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
   <symbol id="i-shield" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"><path d="M8 1.5l5.5 2v4.5c0 3.4-2.3 5.6-5.5 6.5-3.2-.9-5.5-3.1-5.5-6.5V3.5Z"/><path d="M5.5 8l2 2 3-3.5"/></symbol>
   <symbol id="i-eye" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/></symbol>
@@ -450,6 +536,7 @@ button, input, select { font: inherit; color: inherit; }
   <symbol id="i-logout" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"><path d="M9.5 2.5h-7v11h7"/><path d="M6.5 8h8M11.5 5l3 3-3 3"/></symbol>
   <symbol id="i-chevron-right" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"><path d="M6 3.5l4.5 4.5L6 12.5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"><rect x="2.5" y="7.5" width="11" height="7"/><path d="M5 7.5V5a3 3 0 0 1 6 0v2.5"/><path d="M8 10.5v1.5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"><circle cx="5" cy="11" r="3"/><path d="M7.2 8.8L14 2M11 5l2 2M12.5 3.5l1.5 1.5"/></symbol>
 </svg>
 
 <div id="wm-layer" class="wm-layer hidden" aria-hidden="true"></div>
@@ -457,26 +544,71 @@ button, input, select { font: inherit; color: inherit; }
 <div id="modal-root"></div>
 <div id="toast-root"></div>
 
-<!-- Demo 底部快速导览器（便于开发者/弱 Agent 直接跳转验收各页面规范） -->
-<div class="demo-guide-bar" role="region" aria-label="设计引导快速切换">
-  <b>v1.0 DEMO 导览</b>
-  <button data-jump="login">登录</button>
-  <button data-jump="register">个人注册</button>
-  <button data-jump="org-apply">企业开通</button>
-  <button data-jump="select-ws">空间选择</button>
-  <button data-jump="ws-bidder">投标端</button>
-  <button data-jump="ws-agency">招采端</button>
-  <button data-jump="ws-expert">评审端</button>
-  <button data-jump="org-members">员工管理</button>
-  <button data-jump="org-audit">审计链</button>
-  <button data-jump="403">403封条</button>
-</div>
-
 <script>
 /* ============================================================================
-   SVG 资产工厂（与 ../assets/*.svg 一一对应）
+   1. 全球常用手机区号库（按英文名首字母 A–Z 严格排列，支撑 26 字母索引与实时过滤）
    ============================================================================ */
-const SVG_LOGO = (size = 34) => `
+const DIAL_CODES = [
+  { en:'Argentina', zh:'阿根廷', code:'+54', min:10, max:10 },
+  { en:'Australia', zh:'澳大利亚', code:'+61', min:9, max:9 },
+  { en:'Austria', zh:'奥地利', code:'+43', min:10, max:11 },
+  { en:'Belgium', zh:'比利时', code:'+32', min:9, max:9 },
+  { en:'Brazil', zh:'巴西', code:'+55', min:10, max:11 },
+  { en:'Canada', zh:'加拿大', code:'+1', min:10, max:10 },
+  { en:'Chile', zh:'智利', code:'+56', min:9, max:9 },
+  { en:'China', zh:'中国大陆', code:'+86', min:11, max:11, regex:/^1[3-9]\d{9}$/ },
+  { en:'China Hong Kong', zh:'中国香港', code:'+852', min:8, max:8 },
+  { en:'China Macao', zh:'中国澳门', code:'+853', min:8, max:8 },
+  { en:'China Taiwan', zh:'中国台湾', code:'+886', min:9, max:9 },
+  { en:'Denmark', zh:'丹麦', code:'+45', min:8, max:8 },
+  { en:'Egypt', zh:'埃及', code:'+20', min:10, max:10 },
+  { en:'Finland', zh:'芬兰', code:'+358', min:9, max:10 },
+  { en:'France', zh:'法国', code:'+33', min:9, max:9 },
+  { en:'Germany', zh:'德国', code:'+49', min:10, max:11 },
+  { en:'Greece', zh:'希腊', code:'+30', min:10, max:10 },
+  { en:'Hungary', zh:'匈牙利', code:'+36', min:9, max:9 },
+  { en:'India', zh:'印度', code:'+91', min:10, max:10 },
+  { en:'Indonesia', zh:'印度尼西亚', code:'+62', min:9, max:12 },
+  { en:'Ireland', zh:'爱尔兰', code:'+353', min:9, max:9 },
+  { en:'Italy', zh:'意大利', code:'+39', min:9, max:10 },
+  { en:'Japan', zh:'日本', code:'+81', min:10, max:10 },
+  { en:'Kazakhstan', zh:'哈萨克斯坦', code:'+7', min:10, max:10 },
+  { en:'Kenya', zh:'肯尼亚', code:'+254', min:9, max:9 },
+  { en:'Luxembourg', zh:'卢森堡', code:'+352', min:9, max:9 },
+  { en:'Malaysia', zh:'马来西亚', code:'+60', min:9, max:10 },
+  { en:'Mexico', zh:'墨西哥', code:'+52', min:10, max:10 },
+  { en:'Netherlands', zh:'荷兰', code:'+31', min:9, max:9 },
+  { en:'New Zealand', zh:'新西兰', code:'+64', min:8, max:10 },
+  { en:'Norway', zh:'挪威', code:'+47', min:8, max:8 },
+  { en:'Oman', zh:'阿曼', code:'+968', min:8, max:8 },
+  { en:'Pakistan', zh:'巴基斯坦', code:'+92', min:10, max:10 },
+  { en:'Philippines', zh:'菲律宾', code:'+63', min:10, max:10 },
+  { en:'Poland', zh:'波兰', code:'+48', min:9, max:9 },
+  { en:'Portugal', zh:'葡萄牙', code:'+351', min:9, max:9 },
+  { en:'Qatar', zh:'卡塔尔', code:'+974', min:8, max:8 },
+  { en:'Russia', zh:'俄罗斯', code:'+7', min:10, max:10 },
+  { en:'Saudi Arabia', zh:'沙特阿拉伯', code:'+966', min:9, max:9 },
+  { en:'Singapore', zh:'新加坡', code:'+65', min:8, max:8 },
+  { en:'South Africa', zh:'南非', code:'+27', min:9, max:9 },
+  { en:'South Korea', zh:'韩国', code:'+82', min:9, max:10 },
+  { en:'Spain', zh:'西班牙', code:'+34', min:9, max:9 },
+  { en:'Sweden', zh:'瑞典', code:'+46', min:9, max:9 },
+  { en:'Switzerland', zh:'瑞士', code:'+41', min:9, max:9 },
+  { en:'Thailand', zh:'泰国', code:'+66', min:9, max:9 },
+  { en:'Turkey', zh:'土耳其', code:'+90', min:10, max:10 },
+  { en:'United Arab Emirates', zh:'阿联酋', code:'+971', min:9, max:9 },
+  { en:'United Kingdom', zh:'英国', code:'+44', min:10, max:10 },
+  { en:'United States', zh:'美国', code:'+1', min:10, max:10 },
+  { en:'Vietnam', zh:'越南', code:'+84', min:9, max:10 },
+  { en:'Yemen', zh:'也门', code:'+967', min:9, max:9 },
+  { en:'Zimbabwe', zh:'津巴布韦', code:'+263', min:9, max:9 },
+].sort((a,b) => a.en.localeCompare(b.en));
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+/* ============================================================================
+   2. SVG 资产工厂（对应 ../assets/*.svg）
+   ============================================================================ */
+const SVG_LOGO = (size = 36) => `
 <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
   <rect width="64" height="64" rx="2" fill="#F2EEE4"/>
   <path d="M6 6H50L58 14V58H6V6Z" stroke="#15120F" stroke-width="3"/>
@@ -488,7 +620,7 @@ const SVG_LOGO = (size = 34) => `
 
 const SVG_WS_SEAL = {
   bidder: (size = 40) => `
-    <svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img"><title>投标工作台</title>
+    <svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img"><title>投标</title>
       <g transform="rotate(-4 32 32)">
         <rect x="6" y="6" width="52" height="52" rx="2" fill="#C8321C"/>
         <rect x="10" y="10" width="44" height="44" fill="none" stroke="#F2EEE4" stroke-width="1.5"/>
@@ -496,7 +628,7 @@ const SVG_WS_SEAL = {
       </g>
     </svg>`,
   agency: (size = 40) => `
-    <svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img"><title>招采工作台</title>
+    <svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img"><title>招采</title>
       <g transform="rotate(3 32 32)">
         <rect x="6" y="6" width="52" height="52" rx="2" fill="#F2EEE4" stroke="#C8321C" stroke-width="4"/>
         <rect x="12" y="12" width="40" height="40" fill="none" stroke="#C8321C" stroke-width="1.25"/>
@@ -504,28 +636,14 @@ const SVG_WS_SEAL = {
       </g>
     </svg>`,
   expert: (size = 40) => `
-    <svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img"><title>评审工作台</title>
+    <svg width="${size}" height="${size}" viewBox="0 0 64 64" role="img"><title>评审</title>
       <circle cx="32" cy="32" r="27" fill="#C8321C"/>
       <circle cx="32" cy="32" r="22.5" fill="none" stroke="#F2EEE4" stroke-width="1.25"/>
       <text x="32" y="43.5" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-weight="900" font-size="30" fill="#F2EEE4">评</text>
     </svg>`
 };
 
-const SVG_ILL_TRIPARTITE = `
-<svg class="auth-ill" viewBox="0 0 360 300" aria-hidden="true">
-  <path d="M10 280H350" stroke="#F1DCA6" stroke-opacity=".3"/>
-  <path d="M180 92L180 150M98 214L162 182M262 214L198 182" stroke="#C9A15A" stroke-width="1" fill="none"/>
-  <g fill="#C9A15A"><rect x="177" y="118" width="6" height="6" transform="rotate(45 180 121)"/><rect x="127" y="195" width="6" height="6" transform="rotate(45 130 198)"/><rect x="227" y="195" width="6" height="6" transform="rotate(45 230 198)"/></g>
-  <text x="192" y="125" font-family="JetBrains Mono,monospace" font-size="10" fill="#C9A15A">独立评审</text>
-  <text x="52" y="186" font-family="JetBrains Mono,monospace" font-size="10" fill="#C9A15A">读标·编标</text>
-  <text x="240" y="186" font-family="JetBrains Mono,monospace" font-size="10" fill="#C9A15A">审查·清标</text>
-  <g transform="translate(160 150)"><rect width="40" height="40" rx="2" fill="#F2EEE4"/><path d="M4 4H31L36 9V36H4Z" fill="none" stroke="#15120F" stroke-width="2"/><rect x="10" y="10" width="4" height="20" fill="#15120F"/><path d="M16 20L26 10H30L21 19L30 30H26Z" fill="#C8321C"/></g>
-  <g transform="translate(148 28)"><circle cx="32" cy="32" r="27" fill="#C8321C"/><circle cx="32" cy="32" r="22.5" fill="none" stroke="#F2EEE4" stroke-width="1.25"/><text x="32" y="43.5" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-weight="900" font-size="30" fill="#F2EEE4">评</text></g>
-  <g transform="translate(38 188)"><rect x="6" y="6" width="52" height="52" rx="2" fill="#C8321C"/><rect x="10" y="10" width="44" height="44" fill="none" stroke="#F2EEE4" stroke-width="1.5"/><text x="32" y="45" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-weight="900" font-size="34" fill="#F2EEE4">投</text></g>
-  <g transform="translate(258 188)"><rect x="6" y="6" width="52" height="52" rx="2" fill="#F2EEE4" stroke="#C8321C" stroke-width="4"/><rect x="12" y="12" width="40" height="40" fill="none" stroke="#C8321C" stroke-width="1.25"/><text x="32" y="44" text-anchor="middle" font-family="Noto Serif SC,Songti SC,serif" font-weight="900" font-size="30" fill="#C8321C">招</text></g>
-</svg>`;
-
-const SVG_FENGTIAO = (w = 460) => `
+const SVG_FENGTIAO = (w = 440) => `
 <svg width="${w}" viewBox="0 0 480 160" role="img" style="max-width:100%"><title>封条</title>
   <g transform="rotate(-8 240 80)">
     <rect x="20" y="58" width="440" height="44" fill="#F8F5ED" stroke="#15120F" stroke-opacity=".35"/>
@@ -543,7 +661,7 @@ const SVG_FENGTIAO = (w = 460) => `
   </g>
 </svg>`;
 
-const SVG_STAMP_TEXT = (txt, size = 148) => `
+const SVG_STAMP_TEXT = (txt, size = 140) => `
 <svg width="${size}" height="${size}" viewBox="0 0 200 200" aria-hidden="true">
   <g transform="rotate(-7 100 100)">
     <rect x="12" y="12" width="176" height="176" fill="#C8321C"/>
@@ -553,29 +671,94 @@ const SVG_STAMP_TEXT = (txt, size = 148) => `
 </svg>`;
 
 /* ============================================================================
-   GB 32100-2015 统一社会信用代码校验位算法（对应 03 文档 §7.3）
+   3. 校验算法（GB 32100、手机号位数与号段、中英文姓名、8位+密码强度）
    ============================================================================ */
 function isValidUSCC(code) {
   const CHARS = '0123456789ABCDEFGHJKLMNPQRTUWXY';
   const W = [1,3,9,27,19,26,16,17,20,29,25,13,8,24,10,30,28];
   if (!/^[0-9A-HJ-NPQRTUWXY]{2}\d{6}[0-9A-HJ-NPQRTUWXY]{10}$/.test(code)) return false;
   const sum = W.reduce((s, w, i) => s + CHARS.indexOf(code[i]) * w, 0);
-  const c = (31 - (sum % 31)) % 31;
-  return CHARS[c] === code[17];
+  return CHARS[(31 - (sum % 31)) % 31] === code[17];
+}
+
+function validatePhone(dialCode, digits) {
+  const rule = DIAL_CODES.find(d => d.code === dialCode) || { min: 6, max: 15, zh: '国际号码' };
+  if (!digits) return { ok: false, state: 'empty', msg: '' };
+  if (digits.length < rule.min) return { ok: false, state: 'err', msg: `${rule.zh}需输入 ${rule.min}${rule.min===rule.max?'':'–'+rule.max} 位数字（当前 ${digits.length} 位）` };
+  if (digits.length > rule.max) return { ok: false, state: 'err', msg: `位数超出上限（最多 ${rule.max} 位）` };
+  if (rule.regex && !rule.regex.test(digits)) return { ok: false, state: 'err', msg: '号段无效，请输入有效的中国大陆 11 位手机号' };
+  return { ok: true, state: 'ok', msg: `已识别为有效 ${rule.zh} 号码` };
+}
+
+function validateName(raw) {
+  if (!raw) return { ok: false, state: 'empty', msg: '' };
+  const isZh = /^[\u4e00-\u9fa5·]+$/.test(raw);
+  const isEn = /^[A-Za-z]+(?: [A-Za-z]+)*$/.test(raw.trim());
+  if (!isZh && !isEn) return { ok: false, state: 'err', msg: '仅支持纯中文姓名或纯英文姓名，不可含数字或符号' };
+  if (isZh && (raw.length < 2 || raw.length > 20)) return { ok: false, state: 'err', msg: '中文姓名须为 2–20 个汉字' };
+  if (isEn && (raw.trim().length < 2 || raw.trim().length > 40)) return { ok: false, state: 'err', msg: '英文姓名须为 2–40 个字母' };
+  return { ok: true, state: 'ok', msg: isZh ? '合法中文姓名' : '合法英文姓名' };
+}
+
+function evaluatePassword(pwd) {
+  const len = pwd.length >= 8;
+  const up = /[A-Z]/.test(pwd);
+  const low = /[a-z]/.test(pwd);
+  const num = /\d/.test(pwd);
+  const sym = /[^A-Za-z0-9\s]/.test(pwd);
+  const noSpace = !/\s/.test(pwd);
+  const kinds = [up, low, num, sym].filter(Boolean).length;
+  const weakList = ['12345678','88888888','password','qwerty12','admin123'];
+  const isWeak = weakList.includes(pwd.toLowerCase());
+  let lv = 0;
+  if (pwd.length > 0) {
+    if (!len || kinds <= 1 || isWeak) lv = 1;
+    else if (kinds === 2) lv = 2;
+    else if (kinds >= 3 && pwd.length < 12) lv = 3;
+    else lv = 4;
+  }
+  const ok = len && noSpace && !isWeak && kinds >= 3;
+  const label = !pwd ? '未输入' : isWeak ? '常见弱密码' : ['极弱','偏弱（需含三类字符）','安全','高强度'][lv-1];
+  return { len, up, low, num, sym, noSpace, kinds, lv, ok, label };
 }
 
 /* ============================================================================
-   全局 Demo 状态
+   4. 全局状态（含 Root 灰盒测试状态与 3D 立方体归属定格状态）
    ============================================================================ */
 const state = {
-  view: 'login',       // login | register | org-apply | select-ws | ws-bidder | ws-agency | ws-expert | org-members | org-audit | 403
+  view: 'login',       // login | register | org-apply | select-ws | ws-bidder | ws-agency | ws-expert | org-members | org-audit | admin | 403
   loginTab: 'password',// password | sms | employee
   ws: 'bidder',
-  authFocusPreview: 'bidder',
-  user: { name: '林致远', empNo: 'B0001', role: 'B_ADMIN', roleLabel: '企业管理员', orgName: '华信智联科技有限公司', orgCode: 'HXZL01' },
+  lockedWs: null,      // null = 3D立方体循环体旋转 | 'bidder'|'agency'|'expert' = 停止并旋转定格对应字样于正左侧+同步换底色
+  isRootQa: false,     // 是否为 root 灰盒测试账号登录
+  adminRole: 'SYS_ADMIN', // SYS_ADMIN | SEC_ADMIN | AUD_ADMIN
+  user: { name: '林致远', empNo: 'B0001', role: 'B_ADMIN', roleLabel: '企业管理员', orgName: '华信智联科技有限公司' },
+
+  // 登录表单状态
+  dialCode: '+86',
+  dialFilter: '+86',
+  dialPopupOpen: false,
+  loginPhone: '',
+  loginPwd: '',
+  loginSms: '',
+  loginOrgCode: '',
+  loginEmpNo: '',
+  pwdVisible: false,
+
+  // 注册表单状态
+  regDial: '+86',
+  regPhone: '',
+  regName: '',
+  regPwd: '',
+  regPwd2: '',
+  regAgree: false,
+
+  // 企业开通向导
   orgApplyStep: 1,
   orgApplyType: 'BIDDER',
   orgApplyData: { name: '', uscc: '', legal: '' },
+
+  // 业务交互状态
   bidSealed: false,
   agencyFindings: [
     { id: 'f1', type: '排斥性条款', quote: '要求投标人近三年须具有本市行政区域内同类项目业绩不少于 3 项', page: 14, law: '《招标投标法实施条例》第三十二条（二）', suggestion: '删除“本市行政区域内”地域限制，改为全国范围内同类业绩。', fixed: false },
@@ -592,9 +775,496 @@ const state = {
     { id: 'm3', empNo: 'B0008', name: '陆文博', phone: '137****9032', dept: '解决方案部', role: 'B_WRITER', roleLabel: '标书编写员', status: 'active', twoFa: false, lastLogin: '昨天 18:05' },
     { id: 'm4', empNo: 'B0012', name: '许清欢', phone: '136****1185', dept: '法务风控部', role: 'B_REVIEWER', roleLabel: '内审/签章人', status: 'disabled', twoFa: true, lastLogin: '12-20 14:22' },
   ],
-  popoverOpen: null, // 'ws' | 'user' | null
+  popoverOpen: null,
 };
 
+const AUTH_VIEWS = new Set(['login', 'register', 'org-apply', 'select-ws']);
+
+/* ============================================================================
+   5. 左栏货币变化鎏金特效（复刻原 HeroMoneyRain.tsx，位于 3D 立方体下层）
+   ============================================================================ */
+let rainRaf = 0;
+let rainObserver = null;
+function mountGoldRain() {
+  cancelAnimationFrame(rainRaf);
+  if (rainObserver) { rainObserver.disconnect(); rainObserver = null; }
+  const canvas = document.getElementById('auth-gold-rain');
+  const host = canvas?.parentElement;
+  if (!canvas || !host) return;
+  const ctx = canvas.getContext('2d');
+  const glyphs = '¥$€£₩0123456789万亿标.%+';
+  const colW = 20, rowH = 19;
+  let width = 0, height = 0, cols = [];
+  const pick = () => glyphs[Math.floor(Math.random() * glyphs.length)];
+  const makeCol = (maxRows, rnd) => {
+    const len = 10 + Math.floor(Math.random() * 10);
+    return {
+      head: rnd ? Math.floor(Math.random() * (maxRows + len)) : -Math.floor(Math.random() * 8),
+      speed: 0.35 + Math.random() * 0.55,
+      len,
+      chars: Array.from({ length: maxRows + 24 }, pick),
+    };
+  };
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = host.clientWidth; height = host.clientHeight;
+    canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.max(1, Math.ceil(width / colW));
+    const maxRows = Math.max(8, Math.ceil(height / rowH) + 2);
+    cols = Array.from({ length: count }, (_, i) => cols[i] || makeCol(maxRows, true));
+  };
+  resize();
+  rainObserver = new ResizeObserver(resize);
+  rainObserver.observe(host);
+
+  const draw = (mutate) => {
+    ctx.clearRect(0, 0, width, height);
+    ctx.font = '500 13px "JetBrains Mono", monospace';
+    const maxRows = Math.ceil(height / rowH) + 2;
+    for (let i = 0; i < cols.length; i++) {
+      const col = cols[i];
+      const headRow = Math.floor(col.head);
+      const x = i * colW + 4;
+      for (let k = 0; k < col.len; k++) {
+        const r = headRow - k;
+        if (r < 0 || r >= maxRows) continue;
+        const slot = ((r % col.chars.length) + col.chars.length) % col.chars.length;
+        if (mutate && (k === 0 || Math.random() < 0.14)) col.chars[slot] = pick();
+        const y = r * rowH + 16;
+        if (k === 0) ctx.fillStyle = 'rgba(241,220,166,0.95)';
+        else if (k === 1) ctx.fillStyle = 'rgba(226,187,108,0.78)';
+        else ctx.fillStyle = `rgba(201,161,90,${Math.max(0.06, 0.62 * (1 - k / col.len)).toFixed(2)})`;
+        ctx.fillText(col.chars[slot], x, y);
+      }
+      if (mutate) {
+        col.head += col.speed;
+        if (headRow - col.len > maxRows) cols[i] = makeCol(maxRows, false);
+      }
+    }
+  };
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(false); return; }
+  let last = 0;
+  const tick = (ts) => {
+    if (ts - last >= 55) { last = ts; draw(true); }
+    rainRaf = requestAnimationFrame(tick);
+  };
+  rainRaf = requestAnimationFrame(tick);
+}
+
+/* ============================================================================
+   6. 跨分辨率登录视口绝对锁定校验守卫（Viewport Fit Guard）
+   ============================================================================ */
+function fitAuthViewport() {
+  const layout = document.querySelector('.auth-layout');
+  const stage = document.querySelector('.auth-fit-stage');
+  const main = document.querySelector('.auth-main');
+  const foot = document.querySelector('.auth-foot');
+  if (!layout || !stage || !main) return;
+  layout.style.setProperty('--auth-fit-scale', '1');
+  layout.removeAttribute('data-density');
+  const availH = main.clientHeight - (foot ? foot.offsetHeight : 0) - 36;
+  if (stage.scrollHeight > availH) {
+    layout.setAttribute('data-density', 'compact');
+  }
+  const curH = stage.scrollHeight;
+  if (curH > availH && availH > 200) {
+    const scale = Math.max(0.76, Math.min(1, availH / curH));
+    layout.style.setProperty('--auth-fit-scale', scale.toFixed(3));
+  }
+}
+window.addEventListener('resize', () => { if (AUTH_VIEWS.has(state.view)) fitAuthViewport(); });
+
+/* ============================================================================
+   7. 账户归属解析 → 实时驱动 3D 立方体定格对应字样于正左侧 + 同步切换背景色
+   ============================================================================ */
+function resolveWorkspaceFromInput() {
+  if (state.view === 'org-apply') {
+    return state.orgApplyType === 'BIDDER' ? 'bidder' : 'agency';
+  }
+  if (state.view !== 'login') return state.lockedWs;
+  if (state.loginTab === 'employee') {
+    const code = state.loginOrgCode.trim().toUpperCase();
+    if (code.startsWith('HXZL')) return 'bidder';
+    if (code.startsWith('ZHZB')) return 'agency';
+    if (code.startsWith('EXPT')) return 'expert';
+    return null;
+  }
+  const p = state.loginPhone.trim();
+  if (p === '13800000001') return 'bidder';
+  if (p === '13800000002') return 'agency';
+  if (p === '13800000003') return 'expert';
+  return null;
+}
+
+function syncCubeAndTheme(wsOrNull) {
+  state.lockedWs = wsOrNull;
+  const layout = document.querySelector('.auth-layout');
+  const cube = document.getElementById('tri-cube');
+  if (!layout || !cube) return;
+  layout.dataset.ws = wsOrNull || 'bidder';
+  cube.classList.remove('spinning', 'lock-bidder', 'lock-agency', 'lock-expert');
+  cube.querySelectorAll('.cube-face').forEach(f => f.classList.remove('is-active'));
+  if (!wsOrNull) {
+    cube.classList.add('spinning');
+  } else {
+    cube.classList.add(`lock-${wsOrNull}`);
+    const targetCls = wsOrNull === 'bidder' ? '.front' : wsOrNull === 'agency' ? '.right' : '.left';
+    const face = cube.querySelector(targetCls);
+    if (face) face.classList.add('is-active');
+  }
+}
+
+/* ============================================================================
+   8. 认证外框 AuthLayout（清爽左栏 + 鎏金雨 + 交界正中心 3D 魔方立方体）
+   ============================================================================ */
+function renderAuthLayout(rightHtml) {
+  document.documentElement.classList.add('auth-locked');
+  document.body.classList.add('auth-locked');
+  updateWatermark(false);
+  const ws = state.lockedWs;
+  const cubeClass = ws ? `lock-${ws}` : 'spinning';
+
+  return `
+  <div class="auth-layout" data-ws="${ws || 'bidder'}">
+    <section class="auth-brand">
+      <canvas id="auth-gold-rain" class="auth-gold-rain" aria-hidden="true"></canvas>
+      <div class="auth-top-copy">
+        <div class="auth-logo-row">
+          ${SVG_LOGO(38)}
+          <span class="auth-logo-name"><span class="en">KaiDo</span>智<i>采</i></span>
+        </div>
+        <h1 class="auth-slogan">招、投、评，<br/>各守其位，一处<em>协同</em>。</h1>
+      </div>
+    </section>
+
+    <!-- 蓝黄交界正中心：以中心 K 为圆心的真 3D 魔方立方体（位于鎏金雨上层） -->
+    <div class="cube-anchor" aria-hidden="true">
+      <div class="tri-cube ${cubeClass}" id="tri-cube">
+        <!-- 中心 K 晶核（三向正交平面） -->
+        <div class="cube-core">
+          <div class="cube-core-plane">${SVG_LOGO(44)}</div>
+          <div class="cube-core-plane p2">${SVG_LOGO(44)}</div>
+          <div class="cube-core-plane p3">${SVG_LOGO(44)}</div>
+        </div>
+        <!-- 六面立体结构（Front=投 / Right=招 / Left=评，及呼应背/顶/底面） -->
+        <div class="cube-face front f-bidder ${ws==='bidder'?'is-active':''}">
+          <div class="cube-face-inner">${SVG_WS_SEAL.bidder(68)}<span class="cube-face-sub">BIDDER</span></div>
+        </div>
+        <div class="cube-face right f-agency ${ws==='agency'?'is-active':''}">
+          <div class="cube-face-inner">${SVG_WS_SEAL.agency(68)}<span class="cube-face-sub">AGENCY</span></div>
+        </div>
+        <div class="cube-face left f-expert ${ws==='expert'?'is-active':''}">
+          <div class="cube-face-inner">${SVG_WS_SEAL.expert(68)}<span class="cube-face-sub">EXPERT</span></div>
+        </div>
+        <div class="cube-face back f-agency">
+          <div class="cube-face-inner">${SVG_WS_SEAL.agency(68)}<span class="cube-face-sub">AGENCY</span></div>
+        </div>
+        <div class="cube-face top f-expert">
+          <div class="cube-face-inner">${SVG_WS_SEAL.expert(68)}<span class="cube-face-sub">EXPERT</span></div>
+        </div>
+        <div class="cube-face bottom f-bidder">
+          <div class="cube-face-inner">${SVG_WS_SEAL.bidder(68)}<span class="cube-face-sub">BIDDER</span></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="auth-main">
+      <div class="auth-fit-stage">
+        <div class="auth-box">${rightHtml}</div>
+      </div>
+      <footer class="auth-foot">© 2026 KaiDo智采 · 服务协议 · 隐私政策 · AI 引擎：通义千问 Qwen</footer>
+    </section>
+  </div>`;
+}
+
+/* ============================================================================
+   9. 国际手机区号弹窗组件（自带+号、输入自动过滤、恒定 A-Z 26 字母索引）
+   ============================================================================ */
+function renderDialPopup(filterText, selectedCode) {
+  const q = filterText.replace(/^\+/, '').trim().toLowerCase();
+  const list = DIAL_CODES.filter(d =>
+    !q || d.code.includes('+' + q) || d.code.slice(1).startsWith(q) ||
+    d.en.toLowerCase().includes(q) || d.zh.includes(q)
+  );
+  const grouped = {};
+  for (const item of list) {
+    const ch = item.en[0].toUpperCase();
+    (grouped[ch] ||= []).push(item);
+  }
+  const letters = ALPHABET;
+  const listHtml = list.length ? letters.filter(l => grouped[l]).map(l => `
+    <div id="dial-grp-${l}">
+      <div class="dial-group-hdr">${l}</div>
+      ${grouped[l].map(d => `
+        <button type="button" class="dial-opt ${d.code===selectedCode?'active':''}" data-pick-dial="${d.code}">
+          <span>${d.zh}<span class="en">${d.en}</span></span>
+          <span class="code">${d.code}</span>
+        </button>`).join('')}
+    </div>`).join('') : `<div style="padding:24px;text-align:center;font-size:12px;color:var(--ink-3)">未找到匹配“${filterText}”的国家/地区区号</div>`;
+
+  return `
+  <div class="dial-popup" id="dial-popup" role="dialog" aria-label="选择国际手机区号">
+    <div class="dial-popup-head">
+      <span>按国家/地区英文首字母 A–Z 排列</span>
+      <span class="mono">${list.length} / ${DIAL_CODES.length}</span>
+    </div>
+    <div class="dial-popup-body">
+      <div class="dial-list" id="dial-list">${listHtml}</div>
+      <div class="dial-alpha" aria-label="字母索引">
+        ${letters.map(l => `<button type="button" data-alpha="${l}" ${grouped[l] ? '' : 'disabled'}>${l}</button>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderPhoneField(idPrefix, dialVal, phoneVal, msgText, msgType) {
+  return `
+  <div class="field-group">
+    <label class="field-label">
+      <span>手机号码</span>
+      <span class="field-status-tag ${msgType==='ok'?'ok':msgType==='err'?'err':'muted'}" id="${idPrefix}-phone-tag">${msgType==='ok'?'✓ 有效':'点击区号可按 A–Z 检索'}</span>
+    </label>
+    <div class="phone-combo">
+      <div class="dial-input-wrap">
+        <input class="dial-input" id="${idPrefix}-dial" value="${state.dialPopupOpen ? state.dialFilter : dialVal}" autocomplete="off" aria-label="国家区号" />
+        <span class="dial-caret">▾</span>
+      </div>
+      <input class="field num ${msgType==='err'?'error':msgType==='ok'?'valid':''}" id="${idPrefix}-phone" inputmode="numeric" autocomplete="tel" placeholder="请输入手机号码" value="${phoneVal}" />
+      ${state.dialPopupOpen ? renderDialPopup(state.dialFilter, dialVal) : ''}
+    </div>
+    <div class="field-msg ${msgType}" id="${idPrefix}-phone-msg">${msgText || '&nbsp;'}</div>
+  </div>`;
+}
+
+/* ============================================================================
+   10. 页面：登录 /login（无评审体验卡、无底部导览条、逐字符校验、金融级加密提交）
+   ============================================================================ */
+function renderLogin() {
+  const t = state.loginTab;
+  const pv = validatePhone(state.dialCode, state.loginPhone);
+  const pwdEval = evaluatePassword(state.loginPwd);
+  let fields = '';
+
+  if (t === 'password') {
+    fields = `
+      ${renderPhoneField('l', state.dialCode, state.loginPhone, pv.msg, pv.state)}
+      <div class="field-group">
+        <label class="field-label">
+          <span>登录密码</span>
+          <span class="field-status-tag ${!state.loginPwd?'muted':state.loginPwd.length>=8?'ok':'err'}" id="l-pwd-tag">${!state.loginPwd?'8 位及以上字符':state.loginPwd.length>=8?'✓ 长度符合':'不足 8 位'}</span>
+        </label>
+        <div class="field-wrap">
+          <input class="field ${state.loginPwd && state.loginPwd.length<8?'error':''}" id="l-pwd" type="${state.pwdVisible?'text':'password'}" placeholder="请输入 8 位及以上登录密码" value="${state.loginPwd}" />
+          <button type="button" class="field-eye" id="btn-toggle-pwd" aria-label="显示或隐藏密码"><svg width="16" height="16"><use href="#${state.pwdVisible?'i-eye-off':'i-eye'}"/></svg></button>
+        </div>
+        <div class="field-msg ${state.loginPwd && state.loginPwd.length<8?'err':'hint'}" id="l-pwd-msg">${state.loginPwd && state.loginPwd.length<8 ? '密码须为 8 位及以上字符' : '提交前将通过临时非对称公钥 + Nonce 客户端加密'}</div>
+      </div>`;
+  } else if (t === 'sms') {
+    fields = `
+      ${renderPhoneField('l', state.dialCode, state.loginPhone, pv.msg, pv.state)}
+      <div class="field-group">
+        <label class="field-label"><span>短信验证码</span><span class="field-status-tag muted">6 位数字 · 5 分钟有效</span></label>
+        <div class="field-wrap">
+          <input class="field num" id="l-sms" maxlength="6" inputmode="numeric" placeholder="6 位数字验证码" value="${state.loginSms}" />
+          <button type="button" class="btn" id="btn-send-sms" style="height:46px;min-width:118px">获取验证码</button>
+        </div>
+        <div class="field-msg" id="l-sms-msg">&nbsp;</div>
+      </div>`;
+  } else {
+    const oc = state.loginOrgCode.trim().toUpperCase();
+    const ocTag = oc.startsWith('HXZL') ? '✓ 识别：投标企业' : oc.startsWith('ZHZB') ? '✓ 识别：招标代理' : oc.startsWith('ROOT') ? '✓ 识别：灰盒测试域' : oc.startsWith('SYS') ? '✓ 识别：系统后台' : '6 位企业代码';
+    fields = `
+      <div class="field-group">
+        <label class="field-label"><span>企业代码</span><span class="field-status-tag ${oc.length>=4?'ok':'muted'}" id="l-org-tag">${ocTag}</span></label>
+        <input class="field mono" id="l-orgcode" maxlength="6" placeholder="输入 6 位企业识别码（如 HXZL01 / ZHZB01）" value="${state.loginOrgCode}" />
+        <div class="field-msg hint" id="l-org-msg">输入可识别企业代码时，左侧 3D 立方体将自动旋定归属并切换空间色</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label"><span>员工工号</span></label>
+        <input class="field mono" id="l-empno" placeholder="请输入企业工号" value="${state.loginEmpNo}" />
+        <div class="field-msg" id="l-emp-msg">&nbsp;</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label"><span>工作密码</span><span class="field-status-tag ${!state.loginPwd?'muted':state.loginPwd.length>=8?'ok':'err'}" id="l-pwd-tag">${!state.loginPwd?'≥ 8 位':'✓'}</span></label>
+        <div class="field-wrap">
+          <input class="field" id="l-pwd" type="${state.pwdVisible?'text':'password'}" placeholder="请输入 8 位及以上工作密码" value="${state.loginPwd}" />
+          <button type="button" class="field-eye" id="btn-toggle-pwd" aria-label="显示或隐藏密码"><svg width="16" height="16"><use href="#${state.pwdVisible?'i-eye-off':'i-eye'}"/></svg></button>
+        </div>
+        <div class="field-msg ${state.loginPwd && state.loginPwd.length<8?'err':''}" id="l-pwd-msg">${state.loginPwd && state.loginPwd.length<8 ? '密码须为 8 位及以上字符' : '&nbsp;'}</div>
+      </div>`;
+  }
+
+  return renderAuthLayout(`
+    <div class="eyebrow">01 — SIGN IN</div>
+    <h2>登录工作台</h2>
+    <p class="auth-sub">没有账号？<a id="go-register">注册个人账户</a></p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn" role="tab" aria-selected="${t==='password'}" data-ltab="password">密码登录</button>
+      <button class="tab-btn" role="tab" aria-selected="${t==='sms'}" data-ltab="sms">验证码登录</button>
+      <button class="tab-btn" role="tab" aria-selected="${t==='employee'}" data-ltab="employee">企业员工登录</button>
+    </div>
+
+    <form id="login-form" novalidate>
+      ${fields}
+      <div class="auth-row-between">
+        <label class="check-inline"><input type="checkbox" checked /><span>30 天内信任此设备</span></label>
+        <a style="color:var(--ink-2);cursor:pointer;text-decoration:underline;text-underline-offset:3px" id="go-forgot">忘记密码</a>
+      </div>
+      <button type="submit" class="btn primary lg block" id="btn-login-submit">登　录</button>
+    </form>
+
+    <div class="auth-divider">OR</div>
+    <div class="auth-secondary-grid">
+      <button class="btn" id="go-org-apply">申请开通企业账户</button>
+      <button class="btn" id="go-expert-apply">专家认证申请</button>
+    </div>
+  `);
+}
+
+/* ============================================================================
+   11. 页面：个人注册 /register（含逐字符中英文姓名、区号弹窗、8位+密码安全校验）
+   ============================================================================ */
+function renderRegister() {
+  const pv = validatePhone(state.regDial, state.regPhone);
+  const nv = validateName(state.regName);
+  const pe = evaluatePassword(state.regPwd);
+  const match2 = !state.regPwd2 ? '' : (state.regPwd2 === state.regPwd ? 'ok' : 'err');
+
+  return renderAuthLayout(`
+    <div class="eyebrow">02 — REGISTER</div>
+    <h2>注册个人账户</h2>
+    <p class="auth-sub">已有账户？<a id="back-login">返回登录</a></p>
+    <form id="reg-form" novalidate>
+      ${renderPhoneField('r', state.regDial, state.regPhone, pv.msg, pv.state)}
+      <div class="field-group">
+        <label class="field-label">
+          <span>真实姓名</span>
+          <span class="field-status-tag ${nv.state==='ok'?'ok':nv.state==='err'?'err':'muted'}" id="r-name-tag">${nv.state==='ok'?'✓ 合法':'仅中文或英文字母'}</span>
+        </label>
+        <input class="field ${nv.state==='err'?'error':nv.state==='ok'?'valid':''}" id="r-name" placeholder="仅支持中文姓名或英文姓名（自动拦截数字/符号）" value="${state.regName}" />
+        <div class="field-msg ${nv.state}" id="r-name-msg">${nv.msg || '&nbsp;'}</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">
+          <span>设置密码</span>
+          <span class="field-status-tag ${pe.ok?'ok':state.regPwd?'err':'muted'}" id="r-pwd-tag">${pe.label}</span>
+        </label>
+        <input class="field ${state.regPwd && !pe.ok?'error':pe.ok?'valid':''}" id="r-pwd" type="password" placeholder="至少 8 位，包含大小写、数字或符号至少三类" value="${state.regPwd}" />
+        <div class="pwd-meter" id="pwd-meter" data-lv="${pe.lv}"><i></i><i></i><i></i><i></i></div>
+        <div class="pwd-rules" id="pwd-rules">
+          <span class="${pe.len?'pass':''}">${pe.len?'✓':'·'} 长度 ≥ 8 位</span>
+          <span class="${pe.up?'pass':''}">${pe.up?'✓':'·'} 包含大写字母</span>
+          <span class="${pe.low?'pass':''}">${pe.low?'✓':'·'} 包含小写字母</span>
+          <span class="${(pe.num||pe.sym)?'pass':''}">${(pe.num||pe.sym)?'✓':'·'} 包含数字/符号（≥3类）</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label"><span>确认密码</span></label>
+        <input class="field ${match2==='err'?'error':match2==='ok'?'valid':''}" id="r-pwd2" type="password" placeholder="再次输入密码" value="${state.regPwd2}" />
+        <div class="field-msg ${match2}" id="r-pwd2-msg">${match2==='err'?'两次输入的密码不一致':match2==='ok'?'密码输入一致':'&nbsp;'}</div>
+      </div>
+      <div class="auth-row-between" style="margin-bottom:12px">
+        <label class="check-inline"><input type="checkbox" id="r-agree" ${state.regAgree?'checked':''}/><span>同意《用户服务协议》与《隐私政策》</span></label>
+      </div>
+      <button type="submit" class="btn primary lg block">加密注册并继续</button>
+    </form>
+  `);
+}
+
+/* ============================================================================
+   12. 企业开通四步向导 & 多空间选择（同步联动 3D 立方体定格与底色）
+   ============================================================================ */
+function renderOrgApply() {
+  const s = state.orgApplyStep;
+  let body = '';
+  if (s === 1) {
+    body = `
+      ${[
+        ['BIDDER','投标企业 / 供应商','进入投标工作台（读标、编标、标前体检、资质知识库）'],
+        ['AGENCY','招标代理机构','进入招采工作台（文件合规审查、文书生成、清标风控）'],
+        ['TENDERER','招标人 / 采购单位','进入招采工作台（内控审查、采购项目台账、开评标协同）'],
+      ].map(([k,t,d]) => `
+        <div class="type-card ${state.orgApplyType===k?'selected':''}" data-otype="${k}">
+          <div><strong style="font:700 14px var(--f-display)">${t}</strong><div style="font-size:12px;color:var(--ink-2);margin-top:2px">${d}</div></div>
+          <span class="seal ${state.orgApplyType===k?'':'quiet'}">${state.orgApplyType===k?'已选':'选择'}</span>
+        </div>`).join('')}
+      <button class="btn primary lg block" id="oa-next" style="margin-top:12px">下一步 · 填写企业信息</button>`;
+  } else if (s === 2) {
+    const u = state.orgApplyData.uscc;
+    const valid = u.length === 18 ? isValidUSCC(u) : null;
+    body = `
+      <div class="panel" style="padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div><strong style="font-size:13px">营业执照智能识别</strong><div style="font-size:11px;color:var(--ink-3)">通义千问 qwen-vl-ocr 自动回填</div></div>
+        <button type="button" class="btn sm" id="btn-ocr-mock">模拟上传并 OCR</button>
+      </div>
+      <div class="field-group"><label class="field-label"><span>企业全称</span></label><input class="field" id="oa-name" value="${state.orgApplyData.name}" placeholder="须与营业执照一致"/></div>
+      <div class="field-group">
+        <label class="field-label"><span>统一社会信用代码（GB 32100）</span></label>
+        <input class="field mono ${valid===false?'error':valid===true?'valid':''}" id="oa-uscc" maxlength="18" value="${u}" placeholder="18 位统一社会信用代码"/>
+        <div class="field-msg ${valid===false?'err':valid===true?'ok':''}">${valid===false?'统一社会信用代码校验位不正确':valid===true?'✓ 校验位通过（GB 32100-2015）':'&nbsp;'}</div>
+      </div>
+      <div class="field-group"><label class="field-label"><span>法定代表人</span></label><input class="field" id="oa-legal" value="${state.orgApplyData.legal}" placeholder="仅中英文姓名"/></div>
+      <div style="display:flex;gap:10px"><button class="btn" id="oa-prev">上一步</button><button class="btn primary" style="flex:1" id="oa-next">下一步 · 管理员授权</button></div>`;
+  } else if (s === 3) {
+    body = `
+      <div class="panel" style="margin-bottom:16px">
+        <div class="eyebrow">AUTHORIZATION LETTER</div>
+        <p style="font-size:13px;margin:8px 0 12px">下载《企业管理员授权书》加盖企业公章后上传，经系统后台系统管理员实名审核后开通。</p>
+        <div style="display:flex;gap:10px">
+          <button class="btn sm" onclick="toast('已下载授权书 PDF 模板')">下载模板 PDF</button>
+          <button class="btn sm primary" onclick="toast('已上传盖章授权书（SM3 摘要已记录）')">上传已盖章文件</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px"><button class="btn" id="oa-prev">上一步</button><button class="btn primary" style="flex:1" id="oa-next">提交开通申请</button></div>`;
+  } else {
+    body = `
+      <div class="panel" style="margin-bottom:16px;border-left:3px solid var(--ok)">
+        <span class="seal ok">已提交审核</span>
+        <h3 style="font:700 18px var(--f-display);margin:10px 0 6px">${state.orgApplyData.name || '华信智联科技有限公司'}</h3>
+        <p style="font-size:13px;color:var(--ink-2)">企业代码：<b class="mono">HXZL01</b> · 独立 DEK（AES-256-GCM / SM4）已就绪。</p>
+      </div>
+      <button class="btn primary lg block" id="back-login">返回登录工作台 →</button>`;
+  }
+
+  return renderAuthLayout(`
+    <div class="eyebrow">ORG ONBOARDING</div>
+    <h2>申请开通企业账户</h2>
+    <p class="auth-sub"><a id="back-login">返回登录</a></p>
+    <div class="step-bar">
+      ${['01 主体','02 执照','03 授权','04 完成'].map((lb,i) => `<div class="step-item ${s>i+1?'done':s===i+1?'active':''}">${lb}</div>`).join('')}
+    </div>
+    ${body}
+  `);
+}
+
+function renderSelectWs() {
+  return renderAuthLayout(`
+    <div class="eyebrow">03 — WORKSPACE</div>
+    <h2>选择进入的工作台</h2>
+    <p class="auth-sub">悬停任意空间卡，交界处 3D 立方体将旋转定格对应印面于正左侧并联动背景色。</p>
+    <div class="ws-card" data-pick="bidder">
+      ${SVG_WS_SEAL.bidder(44)}
+      <div><h3>华信智联科技有限公司</h3><p>投标工作台 · <span class="seal">企业管理员</span></p></div>
+      <svg width="16" height="16"><use href="#i-chevron-right"/></svg>
+    </div>
+    <div class="ws-card" data-pick="agency">
+      ${SVG_WS_SEAL.agency(44)}
+      <div><h3>正衡招标代理有限公司</h3><p>招采工作台 · <span class="seal quiet">项目经理</span></p></div>
+      <svg width="16" height="16"><use href="#i-chevron-right"/></svg>
+    </div>
+    <div class="ws-card" data-pick="expert">
+      ${SVG_WS_SEAL.expert(44)}
+      <div><h3>评标专家个人空间</h3><p>评审工作台 · <span class="seal quiet">信息化专家 · 1 项待评</span></p></div>
+      <svg width="16" height="16"><use href="#i-chevron-right"/></svg>
+    </div>
+  `);
+}
+
+/* ============================================================================
+   13. 工作台外壳 WorkspaceShell + Root 灰盒查验抽屉（彻底无底部条）
+   ============================================================================ */
 const NAV_MAP = {
   bidder: [
     { id: 'ws-bidder', label: '工作台', badge: '3' },
@@ -626,303 +1296,25 @@ const NAV_MAP = {
   ]
 };
 
-/* ============================================================================
-   水印 Canvas 渲染（对应 02 文档 §6）
-   ============================================================================ */
 function updateWatermark(show, forced) {
   const layer = document.getElementById('wm-layer');
   if (!show) { layer.classList.add('hidden'); layer.style.backgroundImage = ''; return; }
-  const c = document.createElement('canvas');
-  c.width = 280; c.height = 180;
+  const c = document.createElement('canvas'); c.width = 280; c.height = 180;
   const ctx = c.getContext('2d');
-  ctx.translate(140, 90);
-  ctx.rotate(-22 * Math.PI / 180);
+  ctx.translate(140, 90); ctx.rotate(-22 * Math.PI / 180);
   ctx.font = '12px JetBrains Mono, monospace';
-  ctx.fillStyle = forced ? 'rgba(21,18,15,.08)' : 'rgba(21,18,15,.055)';
+  ctx.fillStyle = forced ? 'rgba(21,18,15,.08)' : 'rgba(21,18,15,.05)';
   ctx.textAlign = 'center';
-  const txt = `${state.user.name} ${state.user.empNo} 2026-12-28 113.88.*.*`;
-  ctx.fillText(txt, 0, 0);
+  ctx.fillText(`${state.user.name} ${state.user.empNo} 2026-12-28 113.88.*.*`, 0, 0);
   if (forced) ctx.fillText('评标保密 · 禁止截屏传播', 0, 20);
   layer.style.backgroundImage = `url(${c.toDataURL()})`;
   layer.classList.remove('hidden');
 }
 
-function toast(msg) {
-  const root = document.getElementById('toast-root');
-  root.innerHTML = `<div class="toast">${msg}</div>`;
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => { root.innerHTML = ''; }, 2800);
-}
-
-/* ============================================================================
-   AuthLayout 外壳
-   ============================================================================ */
-function renderAuthLayout(rightHtml, focusWs = 'bidder') {
-  updateWatermark(false);
-  return `
-  <div class="auth-layout" data-ws="${focusWs}">
-    <section class="auth-brand" id="auth-brand-pane">
-      <div>
-        <div class="auth-logo-row">
-          ${SVG_LOGO(40)}
-          <span class="auth-logo-name"><span class="en">KaiDo</span>智<i>采</i></span>
-        </div>
-        <div class="auth-hero-copy">
-          <div class="eyebrow">TRI-PARTY BIDDING WORKSPACE · POWERED BY QWEN</div>
-          <h1>招、投、评，<br/>各守其位，一处<em>协同</em>。</h1>
-          <p>由通义千问驱动的招投标三方协同 AI 工作平台。数据按企业隔离加密，评审全程留痕可溯。</p>
-        </div>
-        ${SVG_ILL_TRIPARTITE}
-        <ul class="auth-tri-list">
-          <li>${SVG_WS_SEAL.bidder(26)}<div><strong>投标企业</strong><span>读标、编标、标前体检、企业资质知识库</span></div></li>
-          <li>${SVG_WS_SEAL.agency(26)}<div><strong>招标代理 / 招标人</strong><span>招标文件合规审查、文书生成、清标风控</span></div></li>
-          <li>${SVG_WS_SEAL.expert(26)}<div><strong>评标专家</strong><span>独立评审、提交后 AI 参考对照、意见撰写</span></div></li>
-        </ul>
-      </div>
-      <div class="auth-pledge">
-        <svg width="14" height="14"><use href="#i-shield"/></svg>
-        <span>企业数据独立加密 · 国密 SM3 审计链 · AI 调用自动脱敏</span>
-      </div>
-    </section>
-    <section class="auth-main">
-      <div class="auth-box">${rightHtml}</div>
-      <footer class="auth-foot">© 2026 KaiDo智采 · 用户服务协议 · 隐私政策 · AI 引擎：通义千问 Qwen</footer>
-    </section>
-  </div>`;
-}
-
-/* ============================================================================
-   页面 1：登录 /login
-   ============================================================================ */
-function renderLogin() {
-  const t = state.loginTab;
-  let fields = '';
-  if (t === 'password') {
-    fields = `
-      <div class="field-group">
-        <label class="field-label"><span>手机号</span></label>
-        <div class="field-wrap has-prefix"><span class="field-prefix">+86</span><input class="field num" id="f-phone" placeholder="138 0000 0001" value="13800000001"/></div>
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>密码</span></label>
-        <div class="field-wrap">
-          <input class="field" id="f-pwd" type="password" placeholder="请输入 10 位以上密码" value="Kaido@2026demo"/>
-          <button type="button" class="field-eye" id="btn-toggle-pwd" aria-label="显示或隐藏密码"><svg width="16" height="16"><use href="#i-eye"/></svg></button>
-        </div>
-      </div>`;
-  } else if (t === 'sms') {
-    fields = `
-      <div class="field-group">
-        <label class="field-label"><span>手机号</span></label>
-        <div class="field-wrap has-prefix"><span class="field-prefix">+86</span><input class="field num" id="f-phone" placeholder="请输入 11 位手机号"/></div>
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>短信验证码</span><span class="mono" style="font-size:12px;color:var(--ink-3)">5 分钟内有效</span></label>
-        <div class="field-wrap">
-          <input class="field num" id="f-sms" maxlength="6" placeholder="6 位数字验证码"/>
-          <button type="button" class="btn" id="btn-send-sms" style="height:48px;min-width:124px">获取验证码</button>
-        </div>
-      </div>`;
-  } else {
-    fields = `
-      <div class="field-group">
-        <label class="field-label"><span>企业代码</span><span class="mono" style="font-size:12px;color:var(--ink-3)">6 位企业识别码</span></label>
-        <input class="field mono" id="f-orgcode" placeholder="如 HXZL01 / ZHZB01" value="HXZL01"/>
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>员工工号</span></label>
-        <input class="field mono" id="f-empno" placeholder="如 B0001" value="B0001"/>
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>工作密码</span></label>
-        <input class="field" id="f-pwd" type="password" value="Kaido@2026demo"/>
-      </div>`;
-  }
-
-  return renderAuthLayout(`
-    <div class="eyebrow">01 — SIGN IN</div>
-    <h2>登录工作台</h2>
-    <p class="auth-sub">没有账号？<a id="go-register">注册个人账户</a></p>
-
-    <div class="tabs" role="tablist">
-      <button class="tab-btn" role="tab" aria-selected="${t==='password'}" data-ltab="password">密码登录</button>
-      <button class="tab-btn" role="tab" aria-selected="${t==='sms'}" data-ltab="sms">验证码登录</button>
-      <button class="tab-btn" role="tab" aria-selected="${t==='employee'}" data-ltab="employee">企业员工登录</button>
-    </div>
-
-    <form id="login-form">
-      ${fields}
-      <div id="login-err" class="field-err hidden" style="margin-bottom:16px"></div>
-      <div class="auth-row-between">
-        <label class="check-inline"><input type="checkbox" checked/><span>30 天内信任此设备</span></label>
-        <a style="color:var(--ink-2);cursor:pointer;text-decoration:underline;text-underline-offset:3px" id="go-forgot">忘记密码</a>
-      </div>
-      <button type="submit" class="btn primary lg block" id="btn-login-submit">登　录</button>
-    </form>
-
-    <div class="auth-divider">OR</div>
-    <div class="auth-secondary-grid">
-      <button class="btn" id="go-org-apply">申请开通企业账户</button>
-      <button class="btn" id="go-expert-apply">专家认证申请</button>
-    </div>
-
-    <div class="judge-box">
-      <div class="eyebrow">JUDGE QUICK ACCESS · 评审体验账号</div>
-      <div class="judge-btns">
-        <button class="judge-btn" data-quick="bidder">${SVG_WS_SEAL.bidder(18)}投标企业</button>
-        <button class="judge-btn" data-quick="agency">${SVG_WS_SEAL.agency(18)}招标代理</button>
-        <button class="judge-btn" data-quick="expert">${SVG_WS_SEAL.expert(18)}评标专家</button>
-      </div>
-      <div class="field-hint" style="margin:0">一键进入隔离工作台；亦可点底部导览查看“多空间选择”。演示数据每日 04:00 重置。</div>
-    </div>
-  `);
-}
-
-/* ============================================================================
-   页面 2：个人注册 /register（含实时密码强度检测）
-   ============================================================================ */
-function renderRegister() {
-  return renderAuthLayout(`
-    <div class="eyebrow">02 — REGISTER</div>
-    <h2>注册个人账户</h2>
-    <p class="auth-sub">已有账户？<a id="back-login">返回登录</a></p>
-    <form id="reg-form">
-      <div class="field-group">
-        <label class="field-label"><span>手机号</span></label>
-        <div class="field-wrap has-prefix"><span class="field-prefix">+86</span><input class="field num" id="r-phone" placeholder="11 位大陆手机号"/></div>
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>真实姓名</span></label>
-        <input class="field" id="r-name" placeholder="2–20 位中文或英文姓名"/>
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>设置密码</span><span id="pwd-lv-txt" class="mono" style="font-size:12px;color:var(--ink-3)">未输入</span></label>
-        <input class="field" id="r-pwd" type="password" placeholder="至少 10 位，包含三类字符"/>
-        <div class="pwd-meter" id="pwd-meter" data-lv="0"><i></i><i></i><i></i><i></i></div>
-        <div class="pwd-rules" id="pwd-rules">
-          <span data-r="len">· 长度 ≥ 10 位</span>
-          <span data-r="up">· 包含大写字母</span>
-          <span data-r="low">· 包含小写字母</span>
-          <span data-r="num">· 包含数字或符号</span>
-        </div>
-      </div>
-      <div class="auth-row-between">
-        <label class="check-inline"><input type="checkbox" id="r-agree"/><span>已阅读并同意《用户服务协议》与《隐私政策》</span></label>
-      </div>
-      <button type="submit" class="btn primary lg block">注册并继续</button>
-    </form>
-  `);
-}
-
-/* ============================================================================
-   页面 3：企业开通四步向导 /org/apply（含真实 GB 32100 信用代码校验 + 模拟千问 OCR）
-   ============================================================================ */
-function renderOrgApply() {
-  const s = state.orgApplyStep;
-  let body = '';
-  if (s === 1) {
-    body = `
-      <p style="font-size:13px;color:var(--ink-2);margin-bottom:16px">选择企业主体类型。不同主体开通后将进入对应的隔离工作台。</p>
-      ${[
-        ['BIDDER','投标企业 / 供应商','进入投标工作台（读标、编标、标前体检、资质知识库）'],
-        ['AGENCY','招标代理机构','进入招采工作台（文件合规审查、文书生成、清标风控、专家组织）'],
-        ['TENDERER','招标人 / 采购单位','进入招采工作台（内控审查、采购项目台账、开评标协同）'],
-      ].map(([k,t,d]) => `
-        <div class="type-card ${state.orgApplyType===k?'selected':''}" data-otype="${k}">
-          <div><strong style="font:700 15px var(--f-display)">${t}</strong><div style="font-size:12px;color:var(--ink-2);margin-top:3px">${d}</div></div>
-          <span class="seal ${state.orgApplyType===k?'':'quiet'}">${state.orgApplyType===k?'已选':'选择'}</span>
-        </div>`).join('')}
-      <button class="btn primary lg block" id="oa-next" style="margin-top:16px">下一步 · 填写企业信息</button>`;
-  } else if (s === 2) {
-    const u = state.orgApplyData.uscc;
-    const valid = u.length === 18 ? isValidUSCC(u) : null;
-    body = `
-      <div class="panel" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:12px">
-        <div><strong style="font-size:14px">营业执照智能识别</strong><div class="field-hint" style="margin:2px 0 0">调用通义千问 qwen-vl-ocr 自动回填</div></div>
-        <button type="button" class="btn sm" id="btn-ocr-mock">模拟上传并 OCR</button>
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>企业全称</span></label>
-        <input class="field" id="oa-name" value="${state.orgApplyData.name}" placeholder="须与营业执照完全一致"/>
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>统一社会信用代码（18 位 GB 32100 校验）</span></label>
-        <input class="field mono ${valid===false?'error':''}" id="oa-uscc" maxlength="18" value="${u}" placeholder="例如 91310115MA1K4B2C5X"/>
-        ${valid===false ? '<div class="field-err">统一社会信用代码校验位不正确</div>' : valid===true ? '<div class="field-hint" style="color:var(--ok)">✓ 校验位通过（GB 32100-2015）</div>' : ''}
-      </div>
-      <div class="field-group">
-        <label class="field-label"><span>法定代表人</span></label>
-        <input class="field" id="oa-legal" value="${state.orgApplyData.legal}" placeholder="营业执照法定代表人姓名"/>
-      </div>
-      <div style="display:flex;gap:10px">
-        <button class="btn" id="oa-prev">上一步</button>
-        <button class="btn primary" style="flex:1" id="oa-next">下一步 · 管理员授权</button>
-      </div>`;
-  } else if (s === 3) {
-    body = `
-      <div class="panel" style="margin-bottom:18px">
-        <div class="eyebrow">AUTHORIZATION LETTER</div>
-        <p style="font-size:13px;margin:8px 0 12px">为保障招投标企业身份真实性，请下载《企业管理员授权书》，加盖企业公章后上传。</p>
-        <div style="display:flex;gap:10px">
-          <button class="btn sm" onclick="toast('已下载授权书 PDF 模板')">下载模板 PDF</button>
-          <button class="btn sm primary" onclick="toast('已上传盖章授权书（SM3 摘要已记录）')">上传已盖章文件</button>
-        </div>
-      </div>
-      <div style="display:flex;gap:10px">
-        <button class="btn" id="oa-prev">上一步</button>
-        <button class="btn primary" style="flex:1" id="oa-next">提交开通申请</button>
-      </div>`;
-  } else {
-    body = `
-      <div class="panel" style="margin-bottom:20px;border-left:3px solid var(--ok)">
-        <span class="seal ok">已开通（演示自动审核）</span>
-        <h3 style="font:700 18px var(--f-display);margin:12px 0 6px">${state.orgApplyData.name || '华信智联科技有限公司'}</h3>
-        <p style="font-size:13px;color:var(--ink-2)">企业识别码：<b class="mono" style="color:var(--ink)">HXZL01</b>（员工登录用）<br/>独立加密密钥（DEK）：<span class="mono">AES-256-GCM · 已生成</span></p>
-      </div>
-      <button class="btn primary lg block" id="oa-enter">进入投标工作台 →</button>`;
-  }
-
-  return renderAuthLayout(`
-    <div class="eyebrow">ORG ONBOARDING</div>
-    <h2>申请开通企业账户</h2>
-    <p class="auth-sub"><a id="back-login">返回登录</a></p>
-    <div class="step-bar">
-      ${['01 主体','02 执照','03 授权','04 开通'].map((lb,i) => `<div class="step-item ${s>i+1?'done':s===i+1?'active':''}">${lb}</div>`).join('')}
-    </div>
-    ${body}
-  `);
-}
-
-/* ============================================================================
-   页面 4：多空间选择 /select-workspace（悬停左栏焦点色平滑联动）
-   ============================================================================ */
-function renderSelectWs() {
-  return renderAuthLayout(`
-    <div class="eyebrow">03 — WORKSPACE</div>
-    <h2>选择进入的工作台</h2>
-    <p class="auth-sub">当前登录：<b>林致远</b>（138****0001）。悬停卡片可预览各工作台视觉识别色。</p>
-    <div class="ws-card" data-pick="bidder">
-      ${SVG_WS_SEAL.bidder(48)}
-      <div><h3>华信智联科技有限公司</h3><p>投标工作台 · <span class="seal">企业管理员</span></p></div>
-      <svg width="16" height="16"><use href="#i-chevron-right"/></svg>
-    </div>
-    <div class="ws-card" data-pick="agency">
-      ${SVG_WS_SEAL.agency(48)}
-      <div><h3>正衡招标代理有限公司</h3><p>招采工作台 · <span class="seal quiet">项目经理</span></p></div>
-      <svg width="16" height="16"><use href="#i-chevron-right"/></svg>
-    </div>
-    <div class="ws-card" data-pick="expert">
-      ${SVG_WS_SEAL.expert(48)}
-      <div><h3>评标专家个人空间</h3><p>评审工作台 · <span class="seal quiet">信息化专家 · 1 项待评</span></p></div>
-      <svg width="16" height="16"><use href="#i-chevron-right"/></svg>
-    </div>
-  `, state.authFocusPreview);
-}
-
-/* ============================================================================
-   工作台公共外壳 WorkspaceShell
-   ============================================================================ */
 function renderWorkspaceShell(ws, pageTitle, contentHtml, activeNavId) {
+  document.documentElement.classList.remove('auth-locked');
+  document.body.classList.remove('auth-locked');
+  cancelAnimationFrame(rainRaf);
   state.ws = ws;
   const isExpert = ws === 'expert';
   updateWatermark(true, isExpert);
@@ -940,7 +1332,7 @@ function renderWorkspaceShell(ws, pageTitle, contentHtml, activeNavId) {
       <span class="rail-ws-seal">${SVG_WS_SEAL[ws](40)}</span>
       <nav class="rail-nav" aria-label="工作台导航">
         ${navItems.map(n => `
-          <button data-nav="${n.id}" aria-current="${activeNavId===n.id && n.label===pageTitle ? 'page' : (activeNavId===n.id && !navItems.some(x=>x.label===pageTitle) ? 'page' : 'false')}">
+          <button data-nav="${n.id}" aria-current="${activeNavId===n.id && n.label===pageTitle ? 'page' : 'false'}">
             ${n.label}${n.badge ? `<span class="nav-badge">${n.badge}</span>` : ''}
           </button>`).join('')}
       </nav>
@@ -954,37 +1346,33 @@ function renderWorkspaceShell(ws, pageTitle, contentHtml, activeNavId) {
       <header class="top">
         <div class="top-left">
           <span class="crumb">KaiDo智采 · ${wsName} / <b>${pageTitle}</b></span>
-          ${!isExpert ? `
-          <select class="proj-select" aria-label="切换当前项目">
-            <option>PRJ-2026-001 · 智慧交通综合管理平台二期</option>
-            <option>PRJ-2026-004 · 城市算力中心液冷机房建设</option>
-          </select>` : `<span class="seal warn">评审时间窗剩余 01:42:18</span>`}
+          ${!isExpert ? `<select class="proj-select" aria-label="切换当前项目"><option>PRJ-2026-001 · 智慧交通综合管理平台二期</option><option>PRJ-2026-004 · 城市算力中心液冷机房建设</option></select>` : `<span class="seal warn">评审时间窗剩余 01:42:18</span>`}
         </div>
         <div class="top-right">
+          ${state.isRootQa ? `<button class="btn sm danger" id="btn-open-qa"><svg width="13" height="13"><use href="#i-key"/></svg>ROOT 灰盒查验</button>` : ''}
           ${!isExpert ? `
           <div class="ws-switcher-wrap">
             <button class="ws-switcher-btn" id="btn-ws-pop">${SVG_WS_SEAL[ws](18)}<span>${orgTitle}</span><span>▾</span></button>
             ${state.popoverOpen === 'ws' ? `
               <div class="popover">
-                <div class="eyebrow" style="padding:6px 10px">切换工作空间（重新签发令牌）</div>
-                <button class="popover-item" data-switch="bidder">${SVG_WS_SEAL.bidder(24)}<div><b>华信智联科技有限公司</b><div class="field-hint" style="margin:0">投标工作台 · 企业管理员</div></div></button>
-                <button class="popover-item" data-switch="agency">${SVG_WS_SEAL.agency(24)}<div><b>正衡招标代理有限公司</b><div class="field-hint" style="margin:0">招采工作台 · 项目经理</div></div></button>
-                <button class="popover-item" data-switch="expert">${SVG_WS_SEAL.expert(24)}<div><b>评标专家个人空间</b><div class="field-hint" style="margin:0">评审工作台 · 1 项待评</div></div></button>
+                <div class="eyebrow" style="padding:6px 10px">切换空间（重新签发令牌）</div>
+                <button class="popover-item" data-switch="bidder">${SVG_WS_SEAL.bidder(22)}<div><b>华信智联科技有限公司</b><div style="font-size:11px;color:var(--ink-3)">投标工作台</div></div></button>
+                <button class="popover-item" data-switch="agency">${SVG_WS_SEAL.agency(22)}<div><b>正衡招标代理有限公司</b><div style="font-size:11px;color:var(--ink-3)">招采工作台</div></div></button>
+                <button class="popover-item" data-switch="expert">${SVG_WS_SEAL.expert(22)}<div><b>评标专家个人空间</b><div style="font-size:11px;color:var(--ink-3)">评审工作台</div></div></button>
               </div>` : ''}
           </div>` : ''}
-          ${!isExpert ? `<button class="rail-icon-btn" onclick="toast('3 条未读待办：1 份标书待内审、2 项资质即将到期')" aria-label="消息"><svg width="16" height="16"><use href="#i-bell"/></svg></button>` : ''}
           <div class="ws-switcher-wrap">
             <button class="avatar-btn" id="btn-user-pop">
               <span class="avatar-circle">${state.user.name[0]}</span>
               <span>${state.user.name}</span>
             </button>
             ${state.popoverOpen === 'user' ? `
-              <div class="popover" style="width:220px">
+              <div class="popover" style="width:210px">
                 <button class="popover-item" data-nav="org-members">企业管理后台</button>
                 <button class="popover-item" data-nav="org-audit">安全审计哈希链</button>
-                <button class="popover-item" data-nav="403">测试越权访问（403）</button>
+                <button class="popover-item" data-nav="admin">系统后台（三员分立）</button>
                 <div class="popover-sep"></div>
-                <button class="popover-item danger" data-nav="login"><svg width="14" height="14"><use href="#i-logout"/></svg>退出登录</button>
+                <button class="popover-item danger" id="btn-logout"><svg width="14" height="14"><use href="#i-logout"/></svg>退出登录</button>
               </div>` : ''}
           </div>
         </div>
@@ -995,7 +1383,7 @@ function renderWorkspaceShell(ws, pageTitle, contentHtml, activeNavId) {
 }
 
 /* ============================================================================
-   工作台 A：投标工作台（海军蓝，去金钱雨与旋转金币，加时间锁封标与越权隔离）
+   14. 业务视图（投标 / 招采 / 评审 / 员工 / 审计 / 系统后台三员分立 / 403）
    ============================================================================ */
 function renderBidderHome() {
   return renderWorkspaceShell('bidder', '工作台', `
@@ -1005,41 +1393,38 @@ function renderBidderHome() {
         <span class="big-num num">12</span>
         <div>
           <h2 style="font:900 24px var(--f-display)">今日为您匹配十二则商机</h2>
-          <p style="font-size:14px;color:var(--on-focus-2);margin-top:4px">基于贵司 8 项有效资质与 3 个订阅关键词，由通义千问语义匹配 · 已自动隐藏与投标方无关的招采/评标模块</p>
+          <p style="font-size:14px;color:var(--on-focus-2);margin-top:4px">基于贵司 8 项有效资质与通义千问语义匹配 · 已按金融级策略物理/逻辑隔离招采与评标数据</p>
         </div>
       </div>
       <div style="display:flex;gap:10px;margin-top:16px">
         <button class="btn" style="border-color:var(--gold);color:var(--gold-hi)" onclick="toast('已打开 PRJ-2026-001 招标文件 AI 深度解读')">开始读标 →</button>
-        <button class="btn" style="border-color:rgba(242,238,228,.3);color:var(--on-focus)" data-nav="403">模拟越权访问招采端防串标（应被拦截）</button>
+        <button class="btn" style="border-color:rgba(242,238,228,.3);color:var(--on-focus)" data-nav="403">测试越权访问招采端防串标（应拦截 403）</button>
       </div>
-      <div class="stamp-static stamp-once">${SVG_STAMP_TEXT('标', 148)}</div>
+      <div class="stamp-static stamp-once">${SVG_STAMP_TEXT('标', 140)}</div>
     </section>
-
     <section class="stats">
       <div class="stat"><div class="eyebrow">01 — ASSIGNED</div><b class="num">04<sup>待写</sup></b><span>分配给我的标书章节</span></div>
       <div class="stat"><div class="eyebrow">02 — APPROVAL</div><b class="num">01</b><span>待内审/签章标书</span></div>
-      <div class="stat"><div class="eyebrow">03 — CERTS</div><b class="num">02<sup>&lt;30天</sup></b><span>临期资质提醒（替代虚高金额）</span></div>
-      <div class="stat"><div class="eyebrow">04 — PRIVACY</div><b class="num">100%</b><span>AI 调用出域自动脱敏</span></div>
+      <div class="stat"><div class="eyebrow">03 — CERTS</div><b class="num">02<sup>&lt;30天</sup></b><span>临期资质提醒</span></div>
+      <div class="stat"><div class="eyebrow">04 — PRIVACY</div><b class="num">C5</b><span>报价时间锁与 AI 出域脱敏</span></div>
     </section>
-
     <div class="split-2">
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
           <div><div class="eyebrow">INTERNAL WORKFLOW</div><h3 style="font:700 20px var(--f-display);margin-top:4px">标书审批与时间锁封标</h3></div>
           <span class="seal ${state.bidSealed?'ok':'quiet'}">${state.bidSealed?'已封标':'内审通过'}</span>
         </div>
-        <p style="font-size:13px;color:var(--ink-2);margin-bottom:16px">项目：<b>XX市智慧交通综合管理平台二期项目</b><br/>编写 → 内审通过（许清欢）→ 签章封标。封标后，报价与关键商务字段由时间锁加密，2027-01-15 09:30 开标前任何人不可解密。</p>
+        <p style="font-size:13px;color:var(--ink-2);margin-bottom:14px">项目：<b>XX市智慧交通综合管理平台二期项目</b>。封标后报价采用企业独立 DEK + 时间锁双重加密，开标前任何人不可解密。</p>
         ${state.bidSealed ? `<div style="margin:12px 0">${SVG_FENGTIAO(340)}</div>` : ''}
-        <button class="btn ${state.bidSealed?'':'primary'}" id="btn-seal-bid">${state.bidSealed ? '尝试开标前解密（触发 423 拦截）' : '确认签章并封标'}</button>
+        <button class="btn ${state.bidSealed?'':'primary'}" id="btn-seal-bid">${state.bidSealed ? '尝试开标前解密（触发 423 拦截）' : '确认双人复核并封标'}</button>
       </div>
-
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <div><div class="eyebrow">QWEN MASKING LOG</div><h3 style="font:700 20px var(--f-display);margin-top:4px">AI 调用脱敏记录（今日）</h3></div>
+          <div><div class="eyebrow">QWEN MASKING LOG</div><h3 style="font:700 20px var(--f-display);margin-top:4px">AI 调用出域脱敏记录</h3></div>
           <span class="seal quiet">已脱敏 14 处</span>
         </div>
         <table class="tbl">
-          <thead><tr><th>功能</th><th>模型</th><th>脱敏项</th><th>耗时</th></tr></thead>
+          <thead><tr><th>功能</th><th>模型</th><th>脱敏实体</th><th>耗时</th></tr></thead>
           <tbody>
             <tr><td>招标文件解读</td><td class="mono">qwen-long</td><td>金额 5 · 企业名 4</td><td class="num">4.2s</td></tr>
             <tr><td>技术方案扩写</td><td class="mono">qwen-plus</td><td>手机 2 · 金额 3</td><td class="num">2.8s</td></tr>
@@ -1050,9 +1435,6 @@ function renderBidderHome() {
   `, 'ws-bidder');
 }
 
-/* ============================================================================
-   工作台 B：招采工作台（松烟绿，招标文件反向合规审查）
-   ============================================================================ */
 function renderAgencyReview() {
   const unfixed = state.agencyFindings.filter(f => !f.fixed).length;
   return renderWorkspaceShell('agency', '文件审查', `
@@ -1060,14 +1442,13 @@ function renderAgencyReview() {
       <div>
         <div class="eyebrow">03 — AGENCY COMPLIANCE REVIEW · POWERED BY QWEN-MAX</div>
         <h1>招标文件<em>反向</em>合规审查</h1>
-        <p>在发标前，依据《招标投标法》及《实施条例》条款库自动检出排斥性条款、变相指定品牌与法定时限错误。</p>
+        <p>发标前依据《招标投标法》及《实施条例》条款库自动检出排斥性条款、品牌指定与法定时限错误。</p>
       </div>
       <div class="head-actions">
         <span class="seal ${unfixed===0?'ok':''}">${unfixed===0?'审查通过':`待处理 ${unfixed} 处`}</span>
         <button class="btn primary" onclick="toast('已导出修订版招标文件 .docx 与法条核查清单')">导出修改稿</button>
       </div>
     </div>
-
     <div class="split-2">
       <div class="a4-doc">
         <div class="eyebrow" style="margin-bottom:12px">DRAFT DOCUMENT · 智慧交通二期招标文件（初稿）.docx</div>
@@ -1078,12 +1459,7 @@ function renderAgencyReview() {
         <p><b>第四章 技术规格要求（P.29）</b></p>
         <p style="margin:8px 0">4.2.1 <span class="hl">核心交换机背板带宽须精确等于 12.8Tbps 且机箱高度为 4.5U</span>，不满足作无效投标处理。</p>
       </div>
-
       <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <span class="eyebrow">AI FINDINGS · 严禁幻觉，法条全部溯源至法规库</span>
-          ${unfixed===0 ? `<span class="stamp-once">${SVG_STAMP_TEXT('合规', 64)}</span>` : ''}
-        </div>
         ${state.agencyFindings.map(f => `
           <div class="review-item ${f.fixed?'fixed':''}">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -1100,48 +1476,30 @@ function renderAgencyReview() {
   `, 'ws-agency');
 }
 
-/* ============================================================================
-   工作台 C：评审工作台（檀褐，强制水印 + 防复制 + 先独立打分后解锁 AI 对照）
-   ============================================================================ */
 function renderExpertReview() {
-  const aiRef = 16.5;
-  const maxScore = 20;
-  const diff = Math.abs(state.expertScore - aiRef);
+  const aiRef = 16.5, maxScore = 20, diff = Math.abs(state.expertScore - aiRef);
   const needReason = state.expertSubmitted && (diff / maxScore > 0.2);
-
   return renderWorkspaceShell('expert', '独立评审', `
     <div class="head">
       <div>
         <div class="eyebrow">03 — INDEPENDENT EVALUATION · 评标委员会保密模式</div>
         <h1>技术方案<em>独立</em>评审</h1>
-        <p>本页面已开启强制防泄密水印并禁用文本复制。为防止锚定效应，AI 参考分仅在您提交独立打分后解锁。</p>
+        <p>本页面已开启强制防泄密水印并禁用文本复制。为防锚定效应，AI 参考分仅在您提交独立打分后解锁。</p>
       </div>
-      <div class="head-actions">
-        <span class="seal ok">回避声明已签</span>
-        <span class="seal quiet">匿名标：投标人 A</span>
-      </div>
+      <div class="head-actions"><span class="seal ok">回避声明已签</span><span class="seal quiet">匿名标：投标人 A</span></div>
     </div>
-
-    <div class="panel" style="margin-bottom:20px">
+    <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-        <div>
-          <div class="eyebrow">CRITERION T-02 · 满分 20 分</div>
-          <h3 style="font:700 20px var(--f-display);margin-top:4px">总体技术架构与高可用容灾设计</h3>
-        </div>
+        <div><div class="eyebrow">CRITERION T-02 · 满分 20 分</div><h3 style="font:700 20px var(--f-display);margin-top:4px">总体技术架构与高可用容灾设计</h3></div>
         <div class="num" style="font-size:40px;font-family:var(--f-display)">${state.expertScore.toFixed(1)} <span style="font-size:14px;color:var(--ink-3)">/ 20.0</span></div>
       </div>
-
       <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
         <input type="range" id="exp-slider" min="0" max="20" step="0.5" value="${state.expertScore}" style="flex:1;accent-color:var(--ink)"/>
         <button class="btn primary" id="btn-exp-submit">${state.expertSubmitted ? '更新独立打分' : '提交独立打分并解锁 AI 对照'}</button>
       </div>
-
       ${!state.expertSubmitted ? `
         <div class="ai-locked-box">
-          <div>
-            <strong style="font:700 15px var(--f-display)">AI 参考分已锁定 · 保障独立评审</strong>
-            <div style="font-size:13px;color:var(--ink-2);margin-top:4px">提交您的独立打分后，系统将展示通义千问基于投标文件原文提取的参考分与核查要点。</div>
-          </div>
+          <div><strong style="font:700 15px var(--f-display)">AI 参考分已锁定 · 保障独立评审</strong><div style="font-size:13px;color:var(--ink-2);margin-top:4px">提交您的独立打分后，解锁通义千问原文依据与参考分。</div></div>
           <svg width="20" height="20" style="color:var(--ink-3)"><use href="#i-lock"/></svg>
         </div>` : `
         <div class="ai-unlocked-box">
@@ -1149,45 +1507,26 @@ function renderExpertReview() {
             <span class="seal quiet">AI 拟 · 通义千问参考（不强制改分）</span>
             <span class="mono" style="font-size:15px;color:var(--ink-3)">AI 参考分：${aiRef.toFixed(1)} / 20.0</span>
           </div>
-          <p style="font-size:13px;color:var(--ink-2)">依据（P.38–42）：投标人 A 提供了双活容灾拓扑与 RPO=0/RTO≤18s 承诺，并在 P.41 附有第三方压力测试报告，响应完整。</p>
-          ${needReason ? `
-            <div class="field-err" style="margin-top:12px">您的打分与 AI 参考分相差 ${diff.toFixed(1)} 分（超过满分 20%），建议补充简要评分理由以备复核：</div>
-            <input class="field" id="exp-reason" style="margin-top:8px;height:40px" placeholder="例如：压测报告样本规模偏小，未覆盖峰值并发场景" value="${state.expertReason}"/>
-          ` : `<div class="field-hint" style="color:var(--ok);margin-top:10px">✓ 评分在合理区间内，无显著偏差。</div>`}
+          <p style="font-size:13px;color:var(--ink-2)">依据（P.38–42）：投标人 A 提供双活容灾拓扑与 RPO=0/RTO≤18s 承诺及第三方压测报告。</p>
+          ${needReason ? `<div class="field-msg err" style="margin-top:10px">您的打分与 AI 参考分相差 ${diff.toFixed(1)} 分（> 20%），建议补充评分理由：</div><input class="field" id="exp-reason" style="margin-top:6px;height:40px" placeholder="请简述扣分或加分依据" value="${state.expertReason}"/>` : `<div class="field-msg ok" style="margin-top:8px">✓ 评分在合理区间内，无显著偏差。</div>`}
         </div>`}
     </div>
   `, 'ws-expert');
 }
 
-/* ============================================================================
-   企业管理后台：员工账户管理 /org/members
-   ============================================================================ */
 function renderOrgMembers() {
   return renderWorkspaceShell(state.ws === 'expert' ? 'bidder' : state.ws, '员工管理', `
     <div class="head">
-      <div>
-        <div class="eyebrow">ORG ADMIN · ENTERPRISE ACCOUNT GOVERNANCE</div>
-        <h1>员工工作账户</h1>
-        <p>企业代码 <b class="mono">HXZL01</b> · 所有员工变更实时写入 SM3 审计链，禁用操作立即吊销全部登录会话。</p>
-      </div>
-      <div class="head-actions">
-        <button class="btn" onclick="toast('已下载员工批量导入模板 .xlsx')">批量导入</button>
-        <button class="btn primary" id="btn-open-invite">邀请 / 创建员工</button>
-      </div>
+      <div><div class="eyebrow">ORG ADMIN · ENTERPRISE ACCOUNT GOVERNANCE</div><h1>员工工作账户</h1><p>企业代码 <b class="mono">HXZL01</b> · 员工变更实时写入 SM3 审计链，禁用立即吊销全部登录会话。</p></div>
+      <div class="head-actions"><button class="btn" onclick="toast('已下载员工批量导入模板 .xlsx')">批量导入</button><button class="btn primary" id="btn-open-invite">邀请 / 创建员工</button></div>
     </div>
-
     <div class="panel" style="padding:0">
       <table class="tbl">
-        <thead>
-          <tr><th>工号</th><th>姓名</th><th>手机号</th><th>部门</th><th>角色</th><th>状态</th><th>2FA</th><th>最近登录</th><th>操作</th></tr>
-        </thead>
+        <thead><tr><th>工号</th><th>姓名</th><th>手机号</th><th>部门</th><th>角色</th><th>状态</th><th>2FA</th><th>最近登录</th><th>操作</th></tr></thead>
         <tbody>
           ${state.members.map(m => `
             <tr>
-              <td class="mono">${m.empNo}</td>
-              <td><b>${m.name}</b></td>
-              <td class="mono">${m.phone}</td>
-              <td>${m.dept}</td>
+              <td class="mono">${m.empNo}</td><td><b>${m.name}</b></td><td class="mono">${m.phone}</td><td>${m.dept}</td>
               <td><span class="seal ${m.role==='B_ADMIN'?'':'quiet'}">${m.roleLabel}</span></td>
               <td><span class="dot ${m.status==='active'?'ok':'danger'}">${m.status==='active'?'正常':'已禁用'}</span></td>
               <td class="mono" style="color:${m.twoFa?'var(--ok)':'var(--warn)'}">${m.twoFa?'已绑定':'未绑定'}</td>
@@ -1203,23 +1542,19 @@ function renderOrgMembers() {
   `, 'org-members');
 }
 
-/* ============================================================================
-   企业管理后台：安全审计哈希链 /org/audit
-   ============================================================================ */
 function renderOrgAudit() {
   return renderWorkspaceShell(state.ws === 'expert' ? 'bidder' : state.ws, '安全审计', `
     <section class="focus-banner" style="padding:24px 36px;display:flex;justify-content:space-between;align-items:center;gap:16px">
       <div>
         <div class="eyebrow">SM3 HASH CHAIN · TAMPER-EVIDENT AUDIT LOG</div>
         <h2 style="font:900 24px var(--f-display);margin:6px 0">审计链 <span class="num">12,486</span> 条 · ${state.auditVerified ? '完整性校验通过' : '等待校验'}</h2>
-        <p style="font-size:13px;color:var(--on-focus-2)">每条记录与前一条 SM3 摘要串联，任何后台直改数据库行为都会导致断链告警。</p>
+        <p style="font-size:13px;color:var(--on-focus-2)">每条记录与前一条 SM3 摘要串联，任何直改数据库行为均会触发断链告警。</p>
       </div>
       <div style="display:flex;align-items:center;gap:16px">
-        ${state.auditVerified ? `<span class="stamp-once">${SVG_STAMP_TEXT('链完整', 76)}</span>` : ''}
+        ${state.auditVerified ? `<span class="stamp-once">${SVG_STAMP_TEXT('链完整', 72)}</span>` : ''}
         <button class="btn" style="border-color:var(--gold);color:var(--gold-hi)" id="btn-verify-chain">校验完整性</button>
       </div>
     </section>
-
     <div class="panel" style="padding:0">
       <table class="tbl">
         <thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>IP</th><th>SM3 摘要</th></tr></thead>
@@ -1233,22 +1568,130 @@ function renderOrgAudit() {
   `, 'org-audit');
 }
 
-/* ============================================================================
-   403 无权查阅页（封条巨物）
-   ============================================================================ */
+/* 新增：系统后台（金融级三员分立） */
+function renderAdminBackoffice() {
+  const r = state.adminRole;
+  return renderWorkspaceShell('bidder', '系统后台', `
+    <div class="head">
+      <div>
+        <div class="eyebrow">SYSTEM BACKOFFICE · FINANCIAL-GRADE THREE-ROLE SEPARATION</div>
+        <h1>系统后台与<em>金融级</em>安全治理</h1>
+        <p>遵循等保 2.0 三级与金融数据安全分级（C1–C5）要求，严格实施“系统管理员 / 安全保密员 / 安全审计员”三员分立，<strong>三员均无权解密企业明文标书与报价</strong>。</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn sm ${r==='SYS_ADMIN'?'primary':''}" data-arole="SYS_ADMIN">系统管理员</button>
+        <button class="btn sm ${r==='SEC_ADMIN'?'primary':''}" data-arole="SEC_ADMIN">安全保密员</button>
+        <button class="btn sm ${r==='AUD_ADMIN'?'primary':''}" data-arole="AUD_ADMIN">安全审计员</button>
+      </div>
+    </div>
+
+    <div class="split-3" style="margin-bottom:24px">
+      <div class="panel" style="border-top:3px solid ${r==='SYS_ADMIN'?'var(--seal)':'var(--line)'}">
+        <div class="eyebrow">SYS_ADMIN</div>
+        <h3 style="font:700 18px var(--f-display);margin:6px 0">入驻审核与运行态</h3>
+        <p style="font-size:13px;color:var(--ink-2);margin-bottom:12px">待审企业开通申请：<b>2</b> 家 · 待审评标专家：<b>4</b> 人 · 禁止修改安全策略与审计日志。</p>
+        <button class="btn sm ${r==='SYS_ADMIN'?'primary':''}" ${r!=='SYS_ADMIN'?'disabled':''} onclick="toast('已通过“智城建设咨询有限公司”营业执照与授权书审核')">执行企业审核</button>
+      </div>
+      <div class="panel" style="border-top:3px solid ${r==='SEC_ADMIN'?'var(--seal)':'var(--line)'}">
+        <div class="eyebrow">SEC_ADMIN</div>
+        <h3 style="font:700 18px var(--f-display);margin:6px 0">风控熔断与密钥轮换</h3>
+        <p style="font-size:13px;color:var(--ink-2);margin-bottom:12px">登录加密公钥版本：<b class="mono">RSA-OAEP/SM2 v4</b> · 今日拦截异常撞库 <b>18</b> 次 · KEK 周期正常。</p>
+        <button class="btn sm ${r==='SEC_ADMIN'?'primary':''}" ${r!=='SEC_ADMIN'?'disabled':''} onclick="toast('已发起 KEK 主密钥双人复核轮换流程（需第二安全员确认）')">发起密钥轮换</button>
+      </div>
+      <div class="panel" style="border-top:3px solid ${r==='AUD_ADMIN'?'var(--seal)':'var(--line)'}">
+        <div class="eyebrow">AUD_ADMIN · READ-ONLY</div>
+        <h3 style="font:700 18px var(--f-display);margin:6px 0">全平台 SM3 审计巡检</h3>
+        <p style="font-size:13px;color:var(--ink-2);margin-bottom:12px">只读权限：跨企业审计链全量核验、异地/越权尝试溯源、导出等保合规报告。</p>
+        <button class="btn sm ${r==='AUD_ADMIN'?'primary':''}" ${r!=='AUD_ADMIN'?'disabled':''} onclick="toast('全平台 3 条企业审计链 + 1 条后台审计链 SM3 核验全部完整')">全平台链校验</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow" style="margin-bottom:10px">DATA CLASSIFICATION MATRIX (JR/T 0197 C1–C5)</div>
+      <table class="tbl">
+        <thead><tr><th>级别</th><th>数据类别</th><th>加密与访问策略</th><th>后台三员可见性</th></tr></thead>
+        <tbody>
+          <tr><td><span class="seal">C5 极密</span></td><td>投标报价、标底、密码、DEK 私钥</td><td>企业独立 DEK 信封加密 + 时间锁 + 登录客户端公钥封装</td><td class="mono" style="color:var(--seal)">✕ 禁止解密</td></tr>
+          <tr><td><span class="seal warn">C4 机密</span></td><td>专家名单、标书正文、手机号、身份证</td><td>DEK 加密 + 字段级白名单序列化 + AI 出域自动脱敏</td><td class="mono" style="color:var(--seal)">✕ 仅脱敏摘要</td></tr>
+          <tr><td><span class="seal quiet">C3 内部</span></td><td>项目进度、企业组织架构、审计日志</td><td>RBAC + 项目 ACL 隔离 + SM3 防篡改链</td><td class="mono" style="color:var(--ok)">仅 AUD_ADMIN 查审计</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `, '');
+}
+
 function render403() {
   return renderWorkspaceShell(state.ws, '无权查阅', `
     <div class="forbidden-wrap">
       ${SVG_FENGTIAO(440)}
       <h2>无权查阅</h2>
-      <p>当前账户（<b>投标工作台 · 企业管理员</b>）无权访问招采端「清标与防串标风控」页面。依据《招标投标法》保密要求，不同主体数据严格物理/逻辑隔离。</p>
-      <button class="btn primary" data-nav="ws-bidder">返回投标工作台</button>
+      <p>当前账户无权访问目标空间资源。系统基于金融级最小权限与《招标投标法》保密要求，在接口层与路由层实施双向隔离。</p>
+      <button class="btn primary" data-nav="ws-bidder">返回工作台</button>
     </div>
   `, '');
 }
 
 /* ============================================================================
-   主渲染与事件绑定
+   15. Root 灰盒查验右侧抽屉（替代底部导览条，仅 root 账号可见）
+   ============================================================================ */
+function openRootQaDrawer() {
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="drawer-backdrop" id="qa-backdrop">
+      <div class="drawer">
+        <div class="eyebrow">ROOT GREY-BOX QA INSPECTOR · ENABLE_ROOT_QA=TRUE</div>
+        <h3 style="font:900 22px var(--f-display);margin:8px 0 12px">灰盒测试控制台</h3>
+        <p style="font-size:12px;color:var(--ink-2);margin-bottom:14px">当前以 <b>root</b> 灰盒测试账户登录。可通过下方切镜直接查验各业务模块与安全边界（生产环境关闭此模块）。</p>
+        <div class="qa-kv">
+          actor: ROOT00 / root (isQaActor=true)<br/>
+          ws: ${state.ws} | tokenAlg: EdDSA + Nonce<br/>
+          viewport: ${window.innerWidth} × ${window.innerHeight} (dpr ${window.devicePixelRatio})<br/>
+          auditChain: SM3 verified | cipher: SM4-GCM / AES-256-GCM
+        </div>
+        <div class="eyebrow">功能模块灰盒切镜</div>
+        <div class="qa-grid">
+          <button class="btn sm" data-qa-jump="ws-bidder">投标工作台</button>
+          <button class="btn sm" data-qa-jump="ws-agency">招采反向审查</button>
+          <button class="btn sm" data-qa-jump="ws-expert">评审防锚定</button>
+          <button class="btn sm" data-qa-jump="org-members">企业员工管理</button>
+          <button class="btn sm" data-qa-jump="org-audit">SM3 审计链</button>
+          <button class="btn sm" data-qa-jump="admin">系统后台三员</button>
+          <button class="btn sm" data-qa-jump="403">403 越权封条</button>
+          <button class="btn sm" data-qa-jump="select-ws">多空间选择</button>
+          <button class="btn sm" data-qa-jump="register">个人注册校验</button>
+          <button class="btn sm" data-qa-jump="org-apply">企业开通向导</button>
+          <button class="btn sm" data-qa-jump="login">返回登录锁屏</button>
+          <button class="btn sm danger" id="qa-reset">重置种子数据</button>
+        </div>
+        <button class="btn block" id="qa-close">关闭灰盒抽屉</button>
+      </div>
+    </div>`;
+  document.getElementById('qa-close').onclick = () => { root.innerHTML = ''; };
+  document.getElementById('qa-backdrop').onclick = (e) => { if (e.target.id === 'qa-backdrop') root.innerHTML = ''; };
+  document.getElementById('qa-reset').onclick = () => {
+    state.bidSealed = false; state.auditVerified = false; state.expertSubmitted = false;
+    state.agencyFindings.forEach(f => f.fixed = false);
+    toast('已执行 POST /api/v1/ops/reset-seed，测试数据已恢复初始态');
+  };
+  root.querySelectorAll('[data-qa-jump]').forEach(b => b.onclick = () => {
+    const j = b.dataset.qaJump; root.innerHTML = '';
+    if (j === 'ws-bidder') state.ws = 'bidder';
+    if (j === 'ws-agency') state.ws = 'agency';
+    if (j === 'ws-expert') state.ws = 'expert';
+    if (j === 'login') state.lockedWs = null;
+    state.view = j; render();
+  });
+}
+
+function toast(msg) {
+  const root = document.getElementById('toast-root');
+  root.innerHTML = `<div class="toast">${msg}</div>`;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { root.innerHTML = ''; }, 3000);
+}
+
+/* ============================================================================
+   16. 主渲染与事件绑定
    ============================================================================ */
 function render() {
   const app = document.getElementById('app');
@@ -1263,87 +1706,279 @@ function render() {
     case 'ws-expert': html = renderExpertReview(); break;
     case 'org-members': html = renderOrgMembers(); break;
     case 'org-audit': html = renderOrgAudit(); break;
+    case 'admin': html = renderAdminBackoffice(); break;
     case '403': html = render403(); break;
   }
   app.innerHTML = html;
-  document.querySelectorAll('.demo-guide-bar button').forEach(b => {
-    b.classList.toggle('active', b.dataset.jump === state.view);
-  });
+  if (AUTH_VIEWS.has(state.view)) {
+    mountGoldRain();
+    requestAnimationFrame(fitAuthViewport);
+  }
   bindEvents();
 }
 
-function bindEvents() {
-  // 登录页交互
-  document.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => { state.loginTab = b.dataset.ltab; render(); });
-  const eye = document.getElementById('btn-toggle-pwd');
-  if (eye) eye.onclick = () => {
-    const inp = document.getElementById('f-pwd');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-    eye.innerHTML = `<svg width="16" height="16"><use href="#${inp.type==='password'?'i-eye':'i-eye-off'}"/></svg>`;
+function bindPhoneCombo(prefix, getDial, setDial, getPhone, setPhone, onChangeExtra) {
+  const dialInp = document.getElementById(`${prefix}-dial`);
+  const phoneInp = document.getElementById(`${prefix}-phone`);
+  if (!dialInp || !phoneInp) return;
+
+  dialInp.onfocus = () => {
+    if (!state.dialPopupOpen) {
+      state.dialPopupOpen = true;
+      state.dialFilter = getDial();
+      render();
+      const d = document.getElementById(`${prefix}-dial`);
+      if (d) { d.focus(); d.setSelectionRange(d.value.length, d.value.length); }
+    }
   };
+  dialInp.onkeydown = (e) => {
+    if ((e.key === 'Backspace' || e.key === 'Delete') && dialInp.selectionStart <= 1 && dialInp.selectionEnd <= 1) {
+      e.preventDefault();
+    }
+  };
+  dialInp.oninput = () => {
+    let v = dialInp.value;
+    if (!v.startsWith('+')) v = '+' + v.replace(/\+/g, '');
+    state.dialFilter = v;
+    state.dialPopupOpen = true;
+    const pop = document.getElementById('dial-popup');
+    if (pop) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderDialPopup(v, getDial());
+      pop.replaceWith(tmp.firstElementChild);
+      bindDialPopupEvents(prefix, setDial);
+    }
+  };
+  bindDialPopupEvents(prefix, setDial);
+
+  phoneInp.oninput = () => {
+    const raw = phoneInp.value;
+    const cleaned = raw.replace(/\D/g, '');
+    const hadIllegal = raw !== cleaned;
+    phoneInp.value = cleaned;
+    setPhone(cleaned);
+    const res = validatePhone(getDial(), cleaned);
+    const msgEl = document.getElementById(`${prefix}-phone-msg`);
+    const tagEl = document.getElementById(`${prefix}-phone-tag`);
+    phoneInp.classList.toggle('error', hadIllegal || res.state === 'err');
+    phoneInp.classList.toggle('valid', !hadIllegal && res.state === 'ok');
+    if (msgEl) {
+      msgEl.className = `field-msg ${hadIllegal ? 'err' : res.state}`;
+      msgEl.textContent = hadIllegal ? '已拦截非法字符：手机号仅支持输入数字' : (res.msg || '\u00a0');
+    }
+    if (tagEl) {
+      tagEl.className = `field-status-tag ${res.state==='ok'?'ok':res.state==='err'?'err':'muted'}`;
+      tagEl.textContent = res.state==='ok' ? '✓ 有效' : res.state==='err' ? '格式未达标' : '点击区号可按 A–Z 检索';
+    }
+    if (onChangeExtra) onChangeExtra();
+  };
+}
+
+function bindDialPopupEvents(prefix, setDial) {
+  const pop = document.getElementById('dial-popup');
+  if (!pop) return;
+  pop.querySelectorAll('[data-pick-dial]').forEach(btn => {
+    btn.onmousedown = (e) => {
+      e.preventDefault();
+      setDial(btn.dataset.pickDial);
+      state.dialFilter = btn.dataset.pickDial;
+      state.dialPopupOpen = false;
+      render();
+      const p = document.getElementById(`${prefix}-phone`);
+      if (p) p.focus();
+    };
+  });
+  pop.querySelectorAll('[data-alpha]').forEach(btn => {
+    btn.onmousedown = (e) => {
+      e.preventDefault();
+      const grp = document.getElementById(`dial-grp-${btn.dataset.alpha}`);
+      const list = document.getElementById('dial-list');
+      if (grp && list) list.scrollTop = grp.offsetTop - list.offsetTop;
+    };
+  });
+}
+
+document.addEventListener('mousedown', (e) => {
+  if (state.dialPopupOpen && !e.target.closest('.phone-combo')) {
+    state.dialPopupOpen = false;
+    render();
+  }
+});
+
+function bindEvents() {
+  // 登录页事件
+  document.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => {
+    state.loginTab = b.dataset.ltab; state.dialPopupOpen = false;
+    state.lockedWs = resolveWorkspaceFromInput();
+    render();
+  });
+  bindPhoneCombo('l', () => state.dialCode, v => state.dialCode = v, () => state.loginPhone, v => state.loginPhone = v, () => {
+    syncCubeAndTheme(resolveWorkspaceFromInput());
+  });
+  bindPhoneCombo('r', () => state.regDial, v => state.regDial = v, () => state.regPhone, v => state.regPhone = v);
+
+  const eye = document.getElementById('btn-toggle-pwd');
+  if (eye) eye.onclick = () => { state.pwdVisible = !state.pwdVisible; render(); };
+
+  const lpwd = document.getElementById('l-pwd');
+  if (lpwd) lpwd.oninput = () => {
+    if (/\s/.test(lpwd.value)) { lpwd.value = lpwd.value.replace(/\s/g, ''); toast('密码不可包含空格'); }
+    state.loginPwd = lpwd.value;
+    const tag = document.getElementById('l-pwd-tag');
+    const msg = document.getElementById('l-pwd-msg');
+    const bad = state.loginPwd.length > 0 && state.loginPwd.length < 8;
+    lpwd.classList.toggle('error', bad);
+    if (tag) { tag.className = `field-status-tag ${!state.loginPwd?'muted':bad?'err':'ok'}`; tag.textContent = !state.loginPwd?'8 位及以上字符':bad?'不足 8 位':'✓ 长度符合'; }
+    if (msg) { msg.className = `field-msg ${bad?'err':'hint'}`; msg.textContent = bad ? '密码须为 8 位及以上字符' : '提交前将通过临时非对称公钥 + Nonce 客户端加密'; }
+  };
+
+  const lorg = document.getElementById('l-orgcode');
+  if (lorg) lorg.oninput = () => {
+    lorg.value = lorg.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    state.loginOrgCode = lorg.value;
+    const resolved = resolveWorkspaceFromInput();
+    syncCubeAndTheme(resolved);
+    const tag = document.getElementById('l-org-tag');
+    if (tag) {
+      tag.className = `field-status-tag ${resolved || state.loginOrgCode.startsWith('ROOT') || state.loginOrgCode.startsWith('SYS') ? 'ok' : 'muted'}`;
+      tag.textContent = resolved==='bidder' ? '✓ 已识别：投标企业' : resolved==='agency' ? '✓ 已识别：招标代理' : resolved==='expert' ? '✓ 已识别：评标专家' : state.loginOrgCode.startsWith('ROOT') ? '✓ 识别：灰盒测试域' : state.loginOrgCode.startsWith('SYS') ? '✓ 识别：系统后台' : '6 位企业代码';
+    }
+  };
+  const lemp = document.getElementById('l-empno');
+  if (lemp) lemp.oninput = () => { lemp.value = lemp.value.replace(/[^A-Za-z0-9_-]/g, ''); state.loginEmpNo = lemp.value; };
+  const lsms = document.getElementById('l-sms');
+  if (lsms) lsms.oninput = () => { lsms.value = lsms.value.replace(/\D/g, ''); state.loginSms = lsms.value; };
+
   const sendSms = document.getElementById('btn-send-sms');
   if (sendSms) sendSms.onclick = () => {
-    let sec = 59; sendSms.disabled = true; toast('开发模式验证码：123456（正式环境走短信网关）');
+    const pv = validatePhone(state.dialCode, state.loginPhone);
+    if (!pv.ok) return toast(pv.msg || '请先输入有效的手机号码');
+    let sec = 59; sendSms.disabled = true; toast('验证码已发送至服务端控制台（开发测试码 123456）');
     const iv = setInterval(() => {
       if (!document.getElementById('btn-send-sms')) return clearInterval(iv);
       sendSms.textContent = sec > 0 ? `${sec--}s 后重发` : (clearInterval(iv), sendSms.disabled = false, '获取验证码');
     }, 1000);
   };
+
   const lf = document.getElementById('login-form');
   if (lf) lf.onsubmit = (e) => {
     e.preventDefault();
+    if (state.loginTab === 'password') {
+      const pv = validatePhone(state.dialCode, state.loginPhone);
+      if (!pv.ok) return toast(pv.msg || '请输入有效的手机号码');
+      if (state.loginPwd.length < 8) return toast('密码须为 8 位及以上字符');
+    } else if (state.loginTab === 'sms') {
+      const pv = validatePhone(state.dialCode, state.loginPhone);
+      if (!pv.ok) return toast(pv.msg || '请输入有效的手机号码');
+      if (state.loginSms.length !== 6) return toast('请输入 6 位数字验证码');
+    } else {
+      if (state.loginOrgCode.length < 4 || !state.loginEmpNo) return toast('请输入完整的企业代码与工号');
+      if (state.loginPwd.length < 8) return toast('密码须为 8 位及以上字符');
+    }
     const btn = document.getElementById('btn-login-submit');
-    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 正在验证…';
-    setTimeout(() => { state.view = 'select-ws'; render(); }, 420);
-  };
-  document.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => {
-    const w = b.dataset.quick;
-    state.ws = w;
-    state.view = w === 'bidder' ? 'ws-bidder' : w === 'agency' ? 'ws-agency' : 'ws-expert';
-    toast(`已使用评委体验账号进入【${b.textContent}】隔离工作台`);
-    render();
-  });
-  const goReg = document.getElementById('go-register'); if (goReg) goReg.onclick = () => { state.view = 'register'; render(); };
-  const goOa = document.getElementById('go-org-apply'); if (goOa) goOa.onclick = () => { state.orgApplyStep = 1; state.view = 'org-apply'; render(); };
-  const goExp = document.getElementById('go-expert-apply'); if (goExp) goExp.onclick = () => toast('专家认证需先登录个人账户，在个人中心上传专家资质证书');
-  const goFg = document.getElementById('go-forgot'); if (goFg) goFg.onclick = () => toast('忘记密码流程：手机号 + 图形验证码 + 短信验证码 → 重置并吊销全部会话');
-  const backL = document.getElementById('back-login'); if (backL) backL.onclick = () => { state.view = 'login'; render(); };
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 公钥加密校验中…';
 
-  // 注册密码强度实时检测
+    setTimeout(() => {
+      const oc = state.loginOrgCode.toUpperCase();
+      const emp = state.loginEmpNo.toLowerCase();
+      if ((state.loginTab === 'employee' && oc === 'ROOT00' && emp === 'root') || state.loginPhone === '13999999999') {
+        state.isRootQa = true; state.user = { name: 'Root测试', empNo: 'ROOT00', role: 'ROOT_QA', roleLabel: '灰盒测试总管', orgName: 'KaiDo QA' };
+        state.view = 'ws-bidder'; toast('已通过金融级加密握手登录 Root 灰盒总管，可点右上角「ROOT 灰盒查验」切镜');
+      } else if (state.loginTab === 'employee' && oc === 'SYS000') {
+        state.isRootQa = emp.startsWith('root'); state.user = { name: '后台管理员', empNo: 'SYS000', role: 'SYS_ADMIN', roleLabel: '系统管理员', orgName: '平台后台' };
+        state.view = 'admin'; toast('已登录系统后台（三员分立）');
+      } else {
+        state.isRootQa = emp.startsWith('root');
+        const resolved = resolveWorkspaceFromInput();
+        if (resolved === 'bidder') { state.ws = 'bidder'; state.view = 'ws-bidder'; }
+        else if (resolved === 'agency') { state.ws = 'agency'; state.view = 'ws-agency'; }
+        else if (resolved === 'expert') { state.ws = 'expert'; state.view = 'ws-expert'; }
+        else { state.view = 'select-ws'; }
+      }
+      render();
+    }, 450);
+  };
+
+  // 注册逐字符校验
+  const rname = document.getElementById('r-name');
+  if (rname) rname.oninput = () => {
+    const raw = rname.value;
+    const cleaned = raw.replace(/[^\u4e00-\u9fa5A-Za-z· ]/g, '').replace(/\s{2,}/g, ' ');
+    const hadIllegal = raw !== cleaned;
+    rname.value = cleaned;
+    state.regName = cleaned;
+    const nv = validateName(cleaned);
+    const msg = document.getElementById('r-name-msg');
+    const tag = document.getElementById('r-name-tag');
+    rname.classList.toggle('error', hadIllegal || nv.state === 'err');
+    rname.classList.toggle('valid', !hadIllegal && nv.state === 'ok');
+    if (msg) { msg.className = `field-msg ${hadIllegal?'err':nv.state}`; msg.textContent = hadIllegal ? '已拦截非法字符：姓名仅支持中文或英文字母' : (nv.msg || '\u00a0'); }
+    if (tag) { tag.className = `field-status-tag ${nv.state==='ok'?'ok':nv.state==='err'?'err':'muted'}`; tag.textContent = nv.state==='ok'?'✓ 合法':'仅中文或英文字母'; }
+  };
   const rpwd = document.getElementById('r-pwd');
   if (rpwd) rpwd.oninput = () => {
-    const v = rpwd.value;
-    const checks = { len: v.length >= 10, up: /[A-Z]/.test(v), low: /[a-z]/.test(v), num: /[\d\W_]/.test(v) };
-    const score = Object.values(checks).filter(Boolean).length;
-    document.getElementById('pwd-meter').dataset.lv = v ? score : 0;
-    document.getElementById('pwd-lv-txt').textContent = !v ? '未输入' : ['弱','偏弱','良好','强'][score-1];
-    document.querySelectorAll('#pwd-rules span').forEach(sp => {
-      const ok = checks[sp.dataset.r];
-      sp.classList.toggle('pass', ok);
-      sp.textContent = (ok ? '✓ ' : '· ') + sp.textContent.slice(2);
-    });
+    if (/\s/.test(rpwd.value)) { rpwd.value = rpwd.value.replace(/\s/g, ''); toast('密码禁止输入空格'); }
+    state.regPwd = rpwd.value;
+    const pe = evaluatePassword(state.regPwd);
+    document.getElementById('pwd-meter').dataset.lv = pe.lv;
+    const tag = document.getElementById('r-pwd-tag');
+    tag.className = `field-status-tag ${pe.ok?'ok':state.regPwd?'err':'muted'}`;
+    tag.textContent = pe.label;
+    rpwd.classList.toggle('error', !!state.regPwd && !pe.ok);
+    rpwd.classList.toggle('valid', pe.ok);
+    document.getElementById('pwd-rules').innerHTML = `
+      <span class="${pe.len?'pass':''}">${pe.len?'✓':'·'} 长度 ≥ 8 位</span>
+      <span class="${pe.up?'pass':''}">${pe.up?'✓':'·'} 包含大写字母</span>
+      <span class="${pe.low?'pass':''}">${pe.low?'✓':'·'} 包含小写字母</span>
+      <span class="${(pe.num||pe.sym)?'pass':''}">${(pe.num||pe.sym)?'✓':'·'} 包含数字/符号（≥3类）</span>`;
   };
+  const rpwd2 = document.getElementById('r-pwd2');
+  if (rpwd2) rpwd2.oninput = () => {
+    state.regPwd2 = rpwd2.value;
+    const ok = state.regPwd2 === state.regPwd;
+    rpwd2.classList.toggle('error', !!state.regPwd2 && !ok);
+    rpwd2.classList.toggle('valid', !!state.regPwd2 && ok);
+    const m = document.getElementById('r-pwd2-msg');
+    m.className = `field-msg ${!state.regPwd2?'':ok?'ok':'err'}`;
+    m.textContent = !state.regPwd2 ? '\u00a0' : ok ? '密码输入一致' : '两次输入的密码不一致';
+  };
+  const ragree = document.getElementById('r-agree');
+  if (ragree) ragree.onchange = () => { state.regAgree = ragree.checked; };
   const rf = document.getElementById('reg-form');
   if (rf) rf.onsubmit = (e) => {
     e.preventDefault();
-    if (!document.getElementById('r-agree').checked) return toast('请先阅读并同意《用户服务协议》与《隐私政策》');
-    toast('注册成功，引导进入企业开通或专家认证');
-    state.orgApplyStep = 1; state.view = 'org-apply'; render();
+    const pv = validatePhone(state.regDial, state.regPhone);
+    const nv = validateName(state.regName);
+    const pe = evaluatePassword(state.regPwd);
+    if (!pv.ok) return toast(pv.msg || '请输入有效手机号');
+    if (!nv.ok) return toast(nv.msg || '请输入合法中英文姓名');
+    if (!pe.ok) return toast('密码安全等级不足（须 ≥8 位且含三类字符）');
+    if (state.regPwd !== state.regPwd2) return toast('两次密码不一致');
+    if (!state.regAgree) return toast('请先勾选同意协议');
+    toast('注册信息已客户端加密提交，进入企业开通引导');
+    state.orgApplyStep = 1; state.lockedWs = 'bidder'; state.view = 'org-apply'; render();
   };
 
-  // 企业开通向导
-  document.querySelectorAll('[data-otype]').forEach(c => c.onclick = () => { state.orgApplyType = c.dataset.otype; render(); });
+  // 认证页导航按钮
+  const goReg = document.getElementById('go-register'); if (goReg) goReg.onclick = () => { state.lockedWs = null; state.view = 'register'; render(); };
+  const goOa = document.getElementById('go-org-apply'); if (goOa) goOa.onclick = () => { state.orgApplyStep = 1; state.lockedWs = 'bidder'; state.view = 'org-apply'; render(); };
+  const goExp = document.getElementById('go-expert-apply'); if (goExp) goExp.onclick = () => toast('专家认证请先登录个人账户，在个人中心提交专家证书');
+  const goFg = document.getElementById('go-forgot'); if (goFg) goFg.onclick = () => toast('忘记密码流程：区号+手机号+图形/短信验证码 → 加密重置并吊销全部会话');
+  const backL = document.getElementById('back-login'); if (backL) backL.onclick = () => { state.lockedWs = null; state.view = 'login'; render(); };
+
+  // 企业开通
+  document.querySelectorAll('[data-otype]').forEach(c => c.onclick = () => {
+    state.orgApplyType = c.dataset.otype;
+    syncCubeAndTheme(state.orgApplyType === 'BIDDER' ? 'bidder' : 'agency');
+    render();
+  });
   const ocrBtn = document.getElementById('btn-ocr-mock');
   if (ocrBtn) ocrBtn.onclick = () => {
     state.orgApplyData = { name: '华信智联科技有限公司', uscc: '91310000775785552L', legal: '林致远' };
-    toast('通义千问 qwen-vl-ocr 识别完成，信用代码已通过 GB 32100 校验');
-    render();
+    toast('通义千问 qwen-vl-ocr 识别完成，信用代码通过 GB 32100 校验'); render();
   };
   const usccInp = document.getElementById('oa-uscc');
-  if (usccInp) usccInp.oninput = () => {
-    state.orgApplyData.uscc = usccInp.value.toUpperCase();
-    if (state.orgApplyData.uscc.length === 18) render();
-  };
+  if (usccInp) usccInp.oninput = () => { state.orgApplyData.uscc = usccInp.value.toUpperCase(); if (state.orgApplyData.uscc.length === 18) render(); };
   const oaNext = document.getElementById('oa-next');
   if (oaNext) oaNext.onclick = () => {
     if (state.orgApplyStep === 2) {
@@ -1355,14 +1990,10 @@ function bindEvents() {
     state.orgApplyStep++; render();
   };
   const oaPrev = document.getElementById('oa-prev'); if (oaPrev) oaPrev.onclick = () => { state.orgApplyStep--; render(); };
-  const oaEnter = document.getElementById('oa-enter'); if (oaEnter) oaEnter.onclick = () => { state.view = 'ws-bidder'; render(); };
 
-  // 空间选择悬停联动焦点色
+  // 空间选择悬停联动 3D 立方体定格与背景色
   document.querySelectorAll('.ws-card').forEach(c => {
-    c.onmouseenter = () => {
-      const p = document.querySelector('.auth-layout');
-      if (p) p.dataset.ws = c.dataset.pick;
-    };
+    c.onmouseenter = () => syncCubeAndTheme(c.dataset.pick);
     c.onclick = () => {
       const w = c.dataset.pick; state.ws = w;
       state.view = w === 'bidder' ? 'ws-bidder' : w === 'agency' ? 'ws-agency' : 'ws-expert';
@@ -1370,128 +2001,72 @@ function bindEvents() {
     };
   });
 
-  // 工作台外壳导航与弹出层
-  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => {
-    state.popoverOpen = null; state.view = b.dataset.nav; render();
-  });
-  const wsPop = document.getElementById('btn-ws-pop');
-  if (wsPop) wsPop.onclick = () => { state.popoverOpen = state.popoverOpen === 'ws' ? null : 'ws'; render(); };
-  const uPop = document.getElementById('btn-user-pop');
-  if (uPop) uPop.onclick = () => { state.popoverOpen = state.popoverOpen === 'user' ? null : 'user'; render(); };
+  // 工作台外壳与业务交互
+  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { state.popoverOpen = null; state.view = b.dataset.nav; render(); });
+  const wsPop = document.getElementById('btn-ws-pop'); if (wsPop) wsPop.onclick = () => { state.popoverOpen = state.popoverOpen === 'ws' ? null : 'ws'; render(); };
+  const uPop = document.getElementById('btn-user-pop'); if (uPop) uPop.onclick = () => { state.popoverOpen = state.popoverOpen === 'user' ? null : 'user'; render(); };
+  const logoutBtn = document.getElementById('btn-logout'); if (logoutBtn) logoutBtn.onclick = () => { state.popoverOpen = null; state.isRootQa = false; state.lockedWs = null; state.view = 'login'; render(); };
+  const qaBtn = document.getElementById('btn-open-qa'); if (qaBtn) qaBtn.onclick = openRootQaDrawer;
   document.querySelectorAll('[data-switch]').forEach(b => b.onclick = () => {
     const w = b.dataset.switch; state.popoverOpen = null; state.ws = w;
     state.view = w === 'bidder' ? 'ws-bidder' : w === 'agency' ? 'ws-agency' : 'ws-expert';
     toast('已重新签发该空间 Access Token'); render();
   });
+  document.querySelectorAll('[data-arole]').forEach(b => b.onclick = () => { state.adminRole = b.dataset.arole; render(); });
 
-  // 投标端封标时间锁
   const sealBid = document.getElementById('btn-seal-bid');
   if (sealBid) sealBid.onclick = () => {
-    if (!state.bidSealed) { state.bidSealed = true; toast('封标成功：报价已由时间锁加密，审计链已留痕'); render(); }
-    else { toast('423 TIMELOCK_NOT_REACHED：未到开标时间 2027-01-15 09:30，拒绝派生密钥（已记审计）'); }
+    if (!state.bidSealed) { state.bidSealed = true; toast('封标成功：报价已由企业 DEK + 时间锁双重加密'); render(); }
+    else { toast('423 TIMELOCK_NOT_REACHED：未到开标时间 2027-01-15 09:30，拒绝派生密钥'); }
   };
-
-  // 招采端采纳合规修改
   document.querySelectorAll('[data-fix-finding]').forEach(b => b.onclick = () => {
     const f = state.agencyFindings.find(x => x.id === b.dataset.fixFinding);
     if (f) { f.fixed = true; toast(`已采纳修订：${f.type}`); render(); }
   });
+  const slider = document.getElementById('exp-slider'); if (slider) slider.oninput = () => { state.expertScore = parseFloat(slider.value); render(); };
+  const expBtn = document.getElementById('btn-exp-submit'); if (expBtn) expBtn.onclick = () => { state.expertSubmitted = true; toast('独立打分已保存，已解锁通义千问参考分'); render(); };
+  const expReason = document.getElementById('exp-reason'); if (expReason) expReason.oninput = () => { state.expertReason = expReason.value; };
+  const vBtn = document.getElementById('btn-verify-chain'); if (vBtn) vBtn.onclick = () => { state.auditVerified = true; toast('12,486 条 SM3 审计记录逐条重算完成：链条完整'); render(); };
 
-  // 评审端滑块与防锚定解锁
-  const slider = document.getElementById('exp-slider');
-  if (slider) slider.oninput = () => { state.expertScore = parseFloat(slider.value); render(); };
-  const expBtn = document.getElementById('btn-exp-submit');
-  if (expBtn) expBtn.onclick = () => { state.expertSubmitted = true; toast('独立打分已保存，已解锁通义千问参考分'); render(); };
-  const expReason = document.getElementById('exp-reason');
-  if (expReason) expReason.oninput = () => { state.expertReason = expReason.value; };
-
-  // 员工管理操作
   const invBtn = document.getElementById('btn-open-invite');
-  if (invBtn) invBtn.onclick = openInviteDrawer;
+  if (invBtn) invBtn.onclick = () => {
+    const root = document.getElementById('modal-root');
+    root.innerHTML = `
+      <div class="drawer-backdrop"><div class="drawer">
+        <div class="eyebrow">CREATE MEMBER</div>
+        <h3 style="font:900 22px var(--f-display);margin:8px 0 18px">新增员工工作账户</h3>
+        <div class="field-group"><label class="field-label"><span>工号</span></label><input class="field mono" id="nm-no" value="B0015"/></div>
+        <div class="field-group"><label class="field-label"><span>姓名（仅中英文）</span></label><input class="field" id="nm-name" placeholder="员工真实姓名"/></div>
+        <div class="field-group"><label class="field-label"><span>角色</span></label><select class="field" id="nm-role"><option value="B_WRITER|标书编写员">标书编写员</option><option value="B_MANAGER|投标经理">投标经理</option><option value="B_REVIEWER|内审/签章人">内审/签章人</option></select></div>
+        <div style="display:flex;gap:10px;margin-top:20px"><button class="btn" id="d-cancel">取消</button><button class="btn primary" style="flex:1" id="d-ok">创建并生成临时密码</button></div>
+      </div></div>`;
+    document.getElementById('d-cancel').onclick = () => { root.innerHTML = ''; };
+    document.getElementById('d-ok').onclick = () => {
+      const name = document.getElementById('nm-name').value.trim();
+      const nv = validateName(name);
+      if (!nv.ok) return toast(nv.msg || '请输入合法中英文姓名');
+      const [role, roleLabel] = document.getElementById('nm-role').value.split('|');
+      state.members.push({ id:'m'+Date.now(), empNo:document.getElementById('nm-no').value, name, phone:'135****8821', dept:'投标中心', role, roleLabel, status:'active', twoFa:false, lastLogin:'待首登改密' });
+      root.innerHTML = ''; toast(`已创建 ${name}（临时密码 24h 内首登强制改密）`); render();
+    };
+  };
   document.querySelectorAll('[data-reset-pwd]').forEach(b => b.onclick = () => {
     const m = state.members.find(x => x.id === b.dataset.resetPwd);
-    toast(`已为 ${m.name} 生成临时密码（24h 内首登强制修改）并吊销其现有会话`);
+    toast(`已为 ${m.name} 生成临时密码并吊销其现有会话`);
   });
   document.querySelectorAll('[data-toggle-mem]').forEach(b => b.onclick = () => {
     const m = state.members.find(x => x.id === b.dataset.toggleMem);
-    if (m.status === 'active') openDisableConfirm(m);
-    else { m.status = 'active'; toast(`已重新启用 ${m.name} 的工作账户`); render(); }
+    if (m.status === 'active') {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `<div class="backdrop"><div class="modal"><div class="eyebrow">HIGH-RISK ACTION</div><h3>确认禁用员工账户</h3><p style="font-size:13px;color:var(--ink-2);margin-bottom:12px">禁用后将立即吊销 <b>${m.name}</b> 的全部会话。请输入姓名确认：</p><input class="field" id="cf-n" placeholder="请输入：${m.name}"/><div class="modal-actions"><button class="btn" id="m-c">取消</button><button class="btn danger" id="m-o">确认禁用</button></div></div></div>`;
+      document.getElementById('m-c').onclick = () => { root.innerHTML = ''; };
+      document.getElementById('m-o').onclick = () => {
+        if (document.getElementById('cf-n').value.trim() !== m.name) return toast('姓名不匹配');
+        m.status = 'disabled'; root.innerHTML = ''; toast(`已禁用 ${m.name} 并写入 SM3 审计链`); render();
+      };
+    } else { m.status = 'active'; toast(`已启用 ${m.name}`); render(); }
   });
-
-  // 审计链校验
-  const vBtn = document.getElementById('btn-verify-chain');
-  if (vBtn) vBtn.onclick = () => { state.auditVerified = true; toast('12,486 条 SM3 审计记录逐条重算完成：链条完整无篡改'); render(); };
 }
-
-function openDisableConfirm(m) {
-  const root = document.getElementById('modal-root');
-  root.innerHTML = `
-    <div class="backdrop">
-      <div class="modal">
-        <div class="eyebrow">HIGH-RISK ACTION</div>
-        <h3>确认禁用员工账户</h3>
-        <p style="font-size:13px;color:var(--ink-2);margin-bottom:14px">禁用后，<b>${m.name}（${m.empNo}）</b>的所有登录会话将被立即吊销，无法再访问企业标书与知识库。请输入员工姓名确认：</p>
-        <input class="field" id="confirm-name" placeholder="请输入：${m.name}"/>
-        <div class="modal-actions">
-          <button class="btn" id="m-cancel">取消</button>
-          <button class="btn danger" id="m-ok">确认禁用</button>
-        </div>
-      </div>
-    </div>`;
-  document.getElementById('m-cancel').onclick = () => { root.innerHTML = ''; };
-  document.getElementById('m-ok').onclick = () => {
-    if (document.getElementById('confirm-name').value.trim() !== m.name) return toast(`姓名不匹配，请输入“${m.name}”`);
-    m.status = 'disabled'; root.innerHTML = '';
-    toast(`已禁用 ${m.name} 并写入 SM3 审计链`); render();
-  };
-}
-
-function openInviteDrawer() {
-  const root = document.getElementById('modal-root');
-  root.innerHTML = `
-    <div class="drawer-backdrop">
-      <div class="drawer">
-        <div class="eyebrow">CREATE / INVITE MEMBER</div>
-        <h3 style="font:900 24px var(--f-display);margin:8px 0 20px">新增员工工作账户</h3>
-        <div class="field-group"><label class="field-label"><span>工号</span></label><input class="field mono" id="nm-no" value="B0015"/></div>
-        <div class="field-group"><label class="field-label"><span>姓名</span></label><input class="field" id="nm-name" placeholder="员工真实姓名"/></div>
-        <div class="field-group"><label class="field-label"><span>手机号</span></label><input class="field num" id="nm-phone" placeholder="11 位手机号"/></div>
-        <div class="field-group"><label class="field-label"><span>角色</span></label>
-          <select class="field" id="nm-role">
-            <option value="B_WRITER|标书编写员">标书编写员（仅编辑被分配章节）</option>
-            <option value="B_MANAGER|投标经理">投标经理（项目管理与分配）</option>
-            <option value="B_REVIEWER|内审/签章人">内审/签章人（审批与封标）</option>
-          </select>
-        </div>
-        <div style="display:flex;gap:10px;margin-top:24px">
-          <button class="btn" id="d-cancel">取消</button>
-          <button class="btn primary" style="flex:1" id="d-ok">创建并生成临时密码</button>
-        </div>
-      </div>
-    </div>`;
-  document.getElementById('d-cancel').onclick = () => { root.innerHTML = ''; };
-  document.getElementById('d-ok').onclick = () => {
-    const name = document.getElementById('nm-name').value.trim() || '新员工';
-    const [role, roleLabel] = document.getElementById('nm-role').value.split('|');
-    state.members.push({ id: 'm'+Date.now(), empNo: document.getElementById('nm-no').value, name, phone: '135****8821', dept: '投标中心', role, roleLabel, status: 'active', twoFa: false, lastLogin: '待首登改密' });
-    root.innerHTML = '';
-    toast(`已创建 ${name}，临时密码 Kx9#mP2@qL7w（仅显示一次，首登强制改密）`);
-    render();
-  };
-}
-
-// 底部导览按钮绑定
-document.querySelectorAll('.demo-guide-bar button').forEach(b => {
-  b.onclick = () => {
-    state.popoverOpen = null;
-    const j = b.dataset.jump;
-    if (j === 'ws-bidder') state.ws = 'bidder';
-    if (j === 'ws-agency') state.ws = 'agency';
-    if (j === 'ws-expert') state.ws = 'expert';
-    state.view = j;
-    render();
-  };
-});
 
 render();
 </script>
