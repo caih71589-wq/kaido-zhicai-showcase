@@ -333,15 +333,27 @@ export default function AiReaderModule() {
           </p>
         </div>
 
-        <div className="head-actions">
-          <button className="btn" onClick={() => setUploadOpen(true)}>
+        <div className="head-actions" style={{ justifyContent: 'flex-end' }}>
+          <button
+            className="btn"
+            style={{ padding: '11px 16px', whiteSpace: 'nowrap' }}
+            onClick={() => setUploadOpen(true)}
+          >
             重新上传 / 模拟解析
           </button>
           <button
-            className="btn primary"
+            className="btn"
+            style={{ padding: '11px 16px', whiteSpace: 'nowrap' }}
             onClick={() => navigate(`/compliance?projectId=${activeProject.id}`)}
           >
-            标前合规体检 →
+            标前合规体检
+          </button>
+          <button
+            className="btn primary"
+            style={{ padding: '11px 16px', whiteSpace: 'nowrap' }}
+            onClick={() => navigate(`/bid-writer?projectId=${activeProject.id}`)}
+          >
+            一键生成投标大纲 →
           </button>
         </div>
 

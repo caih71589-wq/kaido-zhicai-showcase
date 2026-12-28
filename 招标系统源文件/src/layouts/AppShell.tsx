@@ -7,7 +7,7 @@ import { DemoController } from '../components/DemoController';
 export const NAV_ITEMS = [
   { path: '/radar', label: '商机雷达', ready: true },
   { path: '/ai-reader', label: 'AI 智能读标', ready: true },
-  { path: '/bid-writer', label: 'AI 标书编写', ready: false },
+  { path: '/bid-writer', label: 'AI 标书编写', ready: true },
   { path: '/compliance', label: '合规与风控', ready: true },
   { path: '/opening-eval', label: '开标与评标', ready: true },
   { path: '/knowledge', label: '资质与知识库', ready: true },

@@ -11,9 +11,7 @@ export function DemoController() {
   const [summaryOpen, setSummaryOpen] = useState(false);
 
   const activeStep =
-    route.path === '/bid-writer'
-      ? { index: '三期', route: '/bid-writer', title: 'AI 标书编写（三期规划）', talkingPoint: '按计划留待三期交付' }
-      : DEMO_SCRIPT_STEPS.find((s) => s.route === route.path) ?? DEMO_SCRIPT_STEPS[0];
+    DEMO_SCRIPT_STEPS.find((s) => s.route === route.path) ?? DEMO_SCRIPT_STEPS[0];
 
   return (
     <>
@@ -21,7 +19,7 @@ export function DemoController() {
         <div className="dock-panel" role="dialog" aria-label="演示剧本控制台">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <span className="eyebrow" style={{ color: 'var(--gold)' }}>
-              KaiDo智采 · 二期演示剧本
+              KaiDo智采 · 全链路演示剧本（7 步）
             </span>
             <button
               className="btn"
@@ -65,10 +63,6 @@ export function DemoController() {
                 </button>
               );
             })}
-          </div>
-
-          <div style={{ fontSize: '11px', color: 'rgba(242,238,228,.52)', marginBottom: '10px' }}>
-            注：板块 03「AI 标书智能编写工作台」按计划留待三期交付。
           </div>
 
           <div style={{ borderTop: '1px solid rgba(242,238,228,.18)', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -135,9 +129,9 @@ export function DemoController() {
         <div className="sheet" style={{ padding: 'var(--s4)', marginTop: 'var(--s3)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--line-strong)', paddingBottom: '12px', marginBottom: '18px' }}>
             <div>
-              <div className="eyebrow">PHASE 1 & PHASE 2 DELIVERY SUMMARY</div>
+              <div className="eyebrow">FULL-CHAIN 7-MODULE DELIVERY SUMMARY</div>
               <div style={{ font: '700 var(--t-lg)/1.4 var(--f-display)', marginTop: '4px' }}>
-                六大核心板块闭环实测指标
+                七大核心板块闭环实测指标
               </div>
             </div>
             <Seal>汇报定稿</Seal>
@@ -154,8 +148,18 @@ export function DemoController() {
             }}
           >
             <div style={{ borderRight: '1px solid var(--line)', paddingRight: '12px' }}>
-              <div className="eyebrow">招标文件 AI 解读</div>
-              <div className="num" style={{ font: '400 44px/1 var(--f-display)', color: 'var(--seal)', margin: '8px 0 4px' }}>
+              <div className="eyebrow">01 · 商机雷达即时扫描</div>
+              <div className="num" style={{ font: '400 40px/1 var(--f-display)', color: 'var(--ink)', margin: '8px 0 4px' }}>
+                3s
+              </div>
+              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)' }}>
+                1,284 条全网标讯毫秒级筛中与匹配度归因
+              </div>
+            </div>
+
+            <div>
+              <div className="eyebrow">02 · 招标文件 AI 解读</div>
+              <div className="num" style={{ font: '400 40px/1 var(--f-display)', color: 'var(--seal)', margin: '8px 0 4px' }}>
                 -85%
               </div>
               <div style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)' }}>
@@ -163,9 +167,19 @@ export function DemoController() {
               </div>
             </div>
 
-            <div>
-              <div className="eyebrow">标前合规防废标</div>
-              <div className="num" style={{ font: '400 44px/1 var(--f-display)', color: 'var(--ink)', margin: '8px 0 4px' }}>
+            <div style={{ borderRight: '1px solid var(--line)', paddingRight: '12px', paddingTop: '10px', borderTop: '1px solid var(--line)' }}>
+              <div className="eyebrow">03 · AI 标书编写协同效率</div>
+              <div className="num" style={{ font: '400 40px/1 var(--f-display)', color: 'var(--seal)', margin: '8px 0 4px' }}>
+                +400%
+              </div>
+              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)' }}>
+                三栏协同 + RAG 拖入 + 流式落墨 + 偏离表与宣纸导出
+              </div>
+            </div>
+
+            <div style={{ paddingTop: '10px', borderTop: '1px solid var(--line)' }}>
+              <div className="eyebrow">04 · 标前合规防废标</div>
+              <div className="num" style={{ font: '400 40px/1 var(--f-display)', color: 'var(--ink)', margin: '8px 0 4px' }}>
                 -92%
               </div>
               <div style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)' }}>
@@ -173,31 +187,31 @@ export function DemoController() {
               </div>
             </div>
 
-            <div style={{ borderRight: '1px solid var(--line)', paddingRight: '12px', paddingTop: '8px', borderTop: '1px solid var(--line)' }}>
-              <div className="eyebrow">RAG 知识库复编效率</div>
-              <div className="num" style={{ font: '400 44px/1 var(--f-display)', color: 'var(--ink)', margin: '8px 0 4px' }}>
-                +400%
-              </div>
-              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)' }}>
-                资质水印核验 + 语义切片毫秒级召回
-              </div>
-            </div>
-
-            <div style={{ paddingTop: '8px', borderTop: '1px solid var(--line)' }}>
-              <div className="eyebrow">远程清标与 AI 辅评</div>
-              <div className="num" style={{ font: '400 44px/1 var(--f-display)', color: 'var(--ok)', margin: '8px 0 4px' }}>
+            <div style={{ borderRight: '1px solid var(--line)', paddingRight: '12px', paddingTop: '10px', borderTop: '1px solid var(--line)' }}>
+              <div className="eyebrow">05 · 远程清标与 AI 辅评</div>
+              <div className="num" style={{ font: '400 40px/1 var(--f-display)', color: 'var(--ok)', margin: '8px 0 4px' }}>
                 30×
               </div>
               <div style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)' }}>
                 国密一键解密 + 元数据串标稽核秒级完成
               </div>
             </div>
+
+            <div style={{ paddingTop: '10px', borderTop: '1px solid var(--line)' }}>
+              <div className="eyebrow">06·07 · 知识库与全景看板</div>
+              <div className="num" style={{ font: '400 40px/1 var(--f-display)', color: 'var(--ink)', margin: '8px 0 4px' }}>
+                100%
+              </div>
+              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)' }}>
+                资质水印核验 + RAG Top-3 召回与全周期看板闭环
+              </div>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px' }}>
             <div style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-2)', lineHeight: 1.8 }}>
-              <div>已上线：01 雷达 · 02 读标 · 04 合规 · 05 开评标 · 06 知识库 · 07 看板</div>
-              <div>三期规划：03 AI 标书智能编写工作台</div>
+              <div>全链路已上线：01 商机雷达 · 02 AI 读标 · 03 AI 写标 · 04 合规风控 · 05 开评标 · 06 知识库 · 07 看板</div>
+              <div>端到端覆盖「寻标 → 读标 → 写标 → 查标 → 开评 → 沉淀 → 管控」全生命周期</div>
             </div>
             <img
               src={stampBiaoUrl}

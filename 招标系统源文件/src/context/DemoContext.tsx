@@ -1,16 +1,20 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { INITIAL_BID_OUTLINE } from '../mock/bidEditorData';
 import { INITIAL_COMPLIANCE_RULES } from '../mock/complianceData';
 import { INITIAL_CERTS } from '../mock/knowledgeData';
 import { INITIAL_OPENING_ROOM_DATA } from '../mock/openingRoomData';
 import { INITIAL_HUB_PROJECTS } from '../mock/projectHubData';
 import { INITIAL_PROJECTS, INITIAL_RADAR_KEYWORDS } from '../mock/projects';
 import type {
+  BidParagraph,
   BidderVaultItem,
   CertItem,
   ComplianceRule,
   DemoRole,
+  DeviationRow,
   EvalCriterion,
   HubProjectCard,
+  OutlineNode,
   PipelineStage,
   RadarProject,
 } from '../mock/types';
@@ -25,6 +29,26 @@ function parseHash(): RouteState {
   const [pathPart, searchPart = ''] = raw.split('?');
   const path = pathPart === '/' || !pathPart ? '/radar' : pathPart;
   return { path, query: new URLSearchParams(searchPart) };
+}
+
+function cloneTable(table?: OutlineNode['aiDraftTable']): OutlineNode['aiDraftTable'] {
+  if (!table) return undefined;
+  return {
+    ...table,
+    headers: [...table.headers],
+    rows: table.rows.map((row) => [...row]),
+  };
+}
+
+function cloneBidOutline(nodes: OutlineNode[]): OutlineNode[] {
+  return nodes.map((node) => ({
+    ...node,
+    paragraphs: node.paragraphs.map((p) => ({
+      ...p,
+      table: cloneTable(p.table),
+    })),
+    aiDraftTable: cloneTable(node.aiDraftTable),
+  }));
 }
 
 function cloneInitialOpening() {
@@ -56,6 +80,23 @@ interface DemoContextValue {
   // Module 02: AI Reader acknowledged redlines
   acknowledgedClauses: Record<string, boolean>;
   toggleClauseAck: (clauseId: string) => void;
+  // Module 03: AI Bid Writer state
+  bidOutlineNodes: OutlineNode[];
+  bidLastSavedAt: string;
+  updateBidParagraphText: (
+    nodeId: string,
+    paragraphId: string,
+    newText: string,
+    markAi?: boolean
+  ) => void;
+  appendBidParagraph: (nodeId: string, paragraph: BidParagraph, markDone?: boolean) => void;
+  adoptBidDraft: (
+    nodeId: string,
+    draftText: string,
+    table?: OutlineNode['aiDraftTable'],
+    diagramId?: OutlineNode['aiDraftDiagramId']
+  ) => void;
+  insertBidDeviationTable: (nodeId: string, rows: DeviationRow[]) => void;
   // Module 04: Compliance 21-rule state
   complianceRules: ComplianceRule[];
   complianceScore: number;
@@ -108,6 +149,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   // Module 02
   const [acknowledgedClauses, setAcknowledgedClauses] =
     useState<Record<string, boolean>>(INITIAL_ACK_CLAUSES);
+
+  // Module 03
+  const [bidOutlineNodes, setBidOutlineNodes] = useState<OutlineNode[]>(() =>
+    cloneBidOutline(INITIAL_BID_OUTLINE)
+  );
+  const [bidLastSavedAt, setBidLastSavedAt] = useState<string>('刚刚');
 
   // Module 04
   const [complianceRules, setComplianceRules] = useState<ComplianceRule[]>(() =>
@@ -244,6 +291,117 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setAcknowledgedClauses((prev) => ({ ...prev, [clauseId]: !prev[clauseId] }));
   }, []);
 
+  const updateBidParagraphText = useCallback(
+    (nodeId: string, paragraphId: string, newText: string, markAi?: boolean) => {
+      setBidOutlineNodes((prev) =>
+        prev.map((node) =>
+          node.id !== nodeId
+            ? node
+            : {
+                ...node,
+                paragraphs: node.paragraphs.map((p) =>
+                  p.id !== paragraphId
+                    ? p
+                    : {
+                        ...p,
+                        text: newText,
+                        ...(markAi !== undefined ? { isAiGenerated: markAi } : {}),
+                      }
+                ),
+              }
+        )
+      );
+      setBidLastSavedAt('刚刚 · 已自动同步');
+    },
+    []
+  );
+
+  const appendBidParagraph = useCallback(
+    (nodeId: string, paragraph: BidParagraph, markDone?: boolean) => {
+      const cloned: BidParagraph = {
+        ...paragraph,
+        table: cloneTable(paragraph.table),
+      };
+      setBidOutlineNodes((prev) =>
+        prev.map((node) => {
+          if (node.id !== nodeId) return node;
+          const nextStatus = markDone
+            ? 'done'
+            : node.status === 'todo'
+              ? 'writing'
+              : node.status;
+          const nextCovered = markDone ? node.totalPoints : node.coveredPoints;
+          return {
+            ...node,
+            status: nextStatus,
+            coveredPoints: nextCovered,
+            paragraphs: [...node.paragraphs, cloned],
+          };
+        })
+      );
+      setBidLastSavedAt('刚刚 · 已自动同步');
+    },
+    []
+  );
+
+  const adoptBidDraft = useCallback(
+    (
+      nodeId: string,
+      draftText: string,
+      table?: OutlineNode['aiDraftTable'],
+      diagramId?: OutlineNode['aiDraftDiagramId']
+    ) => {
+      setBidOutlineNodes((prev) =>
+        prev.map((node) => {
+          if (node.id !== nodeId) return node;
+          const newParagraph: BidParagraph = {
+            id: `p-draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            heading: `${node.code} AI 智能生成方案正文`,
+            headingLevel: 3,
+            text: draftText,
+            isAiGenerated: true,
+            table: cloneTable(table),
+            diagramId,
+          };
+          return {
+            ...node,
+            status: 'done',
+            coveredPoints: node.totalPoints,
+            paragraphs: [...node.paragraphs, newParagraph],
+          };
+        })
+      );
+      setBidLastSavedAt('刚刚 · 已自动同步');
+    },
+    []
+  );
+
+  const insertBidDeviationTable = useCallback((nodeId: string, rows: DeviationRow[]) => {
+    setBidOutlineNodes((prev) =>
+      prev.map((node) => {
+        if (node.id !== nodeId) return node;
+        const deviationParagraph: BidParagraph = {
+          id: `p-dev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          heading: '技术与商务规格偏离响应表',
+          headingLevel: 3,
+          text: `针对招标文件核心技术与商务条款，我方逐条核验响应如下（共 ${rows.length} 项，无任何负偏离）：`,
+          isAiGenerated: true,
+          table: {
+            caption: '表：技术与商务规格偏离响应明细表',
+            headers: ['类别', '条款号', '招标要求', '投标响应', '偏离结论'],
+            rows: rows.map((r) => [r.type, r.clauseNo, r.requirement, r.response, r.deviation]),
+          },
+        };
+        return {
+          ...node,
+          status: node.status === 'todo' ? 'writing' : node.status,
+          paragraphs: [...node.paragraphs, deviationParagraph],
+        };
+      })
+    );
+    setBidLastSavedAt('刚刚 · 已自动同步');
+  }, []);
+
   const fixComplianceRule = useCallback(
     (ruleId: string) => {
       setComplianceRules((prev) => {
@@ -314,6 +472,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     setActiveProjectId('PRJ-2026-001');
     setRole('bidder');
     setAcknowledgedClauses(INITIAL_ACK_CLAUSES);
+    setBidOutlineNodes(cloneBidOutline(INITIAL_BID_OUTLINE));
+    setBidLastSavedAt('刚刚');
     setComplianceRules(INITIAL_COMPLIANCE_RULES.map((r) => ({ ...r })));
     const freshOpening = cloneInitialOpening();
     setOpeningBidders(freshOpening.bidders);
@@ -345,6 +505,12 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         addCert,
         acknowledgedClauses,
         toggleClauseAck,
+        bidOutlineNodes,
+        bidLastSavedAt,
+        updateBidParagraphText,
+        appendBidParagraph,
+        adoptBidDraft,
+        insertBidDeviationTable,
         complianceRules,
         complianceScore,
         fixComplianceRule,

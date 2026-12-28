@@ -229,3 +229,75 @@ export interface DemoScriptStep {
   title: string;
   talkingPoint: string;
 }
+
+/* ===== 板块 03：AI 标书智能编写工作台 ===== */
+export interface BidParagraph {
+  id: string;
+  heading?: string;
+  headingLevel?: 2 | 3;
+  text: string;
+  isAiGenerated?: boolean;
+  table?: {
+    caption?: string;
+    headers: string[];
+    rows: string[][];
+  };
+  diagramId?: 'traffic-arch' | 'dual-active';
+}
+
+export interface OutlineNode {
+  id: string;
+  code: string;
+  title: string;
+  status: 'done' | 'writing' | 'todo';
+  linkedScore: number;
+  totalPoints: number;
+  coveredPoints: number;
+  requirementSummary: string;
+  paragraphs: BidParagraph[];
+  aiDraftText: string;
+  aiDraftTable?: {
+    caption?: string;
+    headers: string[];
+    rows: string[][];
+  };
+  aiDraftDiagramId?: 'traffic-arch' | 'dual-active';
+}
+
+export interface KnowledgeSnippet {
+  id: string;
+  type: '方案片段' | '参数表' | '拓扑图';
+  title: string;
+  relevance: number;
+  sourceDoc: string;
+  insertText: string;
+  table?: {
+    caption?: string;
+    headers: string[];
+    rows: string[][];
+  };
+  diagramId?: 'traffic-arch' | 'dual-active';
+}
+
+export interface CopilotAdvice {
+  id: string;
+  prompt: string;
+  reply: string;
+  patchTargetNodeId?: string;
+  patchHeading: string;
+  patchText: string;
+  patchTable?: {
+    caption?: string;
+    headers: string[];
+    rows: string[][];
+  };
+}
+
+export interface DeviationRow {
+  id: string;
+  type: '技术' | '商务';
+  clauseNo: string;
+  requirement: string;
+  response: string;
+  deviation: '无偏离' | '正偏离';
+}

@@ -70,8 +70,8 @@ export const INITIAL_HUB_PROJECTS: HubProjectCard[] = [
     spanPct: 62,
     startDate: '11.12',
     endDate: '11.28',
-    quickActionLabel: '去 AI 读标',
-    quickActionPath: '/ai-reader?projectId=PRJ-2026-001',
+    quickActionLabel: '去 AI 写标书',
+    quickActionPath: '/bid-writer?projectId=PRJ-2026-001',
     timeline: [
       { step: '商机雷达捕获（AI 匹配 96%）', status: 'done', date: '11.12 09:30', efficiencyNote: '全网 1,284 条公告毫秒级筛中主标' },
       { step: '118 页招标文件 AI 拆解与红线溯源', status: 'done', date: '11.14 14:20', efficiencyNote: '传统人工 3 天 → AI 辅助 25 分钟' },
@@ -94,8 +94,8 @@ export const INITIAL_HUB_PROJECTS: HubProjectCard[] = [
     spanPct: 50,
     startDate: '11.16',
     endDate: '11.29',
-    quickActionLabel: 'AI 读标复核',
-    quickActionPath: '/ai-reader?projectId=PRJ-2026-007',
+    quickActionLabel: '去 AI 写标书',
+    quickActionPath: '/bid-writer?projectId=PRJ-2026-007',
     timeline: [
       { step: '商机高匹配入库（94%）', status: 'done', date: '11.16 10:00' },
       { step: '招标评分细则拆解与知识库切片召回', status: 'done', date: '11.19 16:40', efficiencyNote: 'RAG 精准召回 6 份风控算法切片' },
@@ -175,37 +175,43 @@ export const INITIAL_HUB_PROJECTS: HubProjectCard[] = [
 
 export const DEMO_SCRIPT_STEPS: DemoScriptStep[] = [
   {
-    index: '01/06',
+    index: '01/07',
     route: '/radar',
     title: '商机雷达全景与即时扫描',
     talkingPoint: '输入「数字孪生」触发即时扫描，悬停匹配度查看推荐理由并点选主项目',
   },
   {
-    index: '02/06',
+    index: '02/07',
     route: '/ai-reader',
     title: '招标文件 AI 解读与朱线溯源',
-    talkingPoint: '点击右侧「废标红线」触发左侧 A4 原文滚动高亮与 1px 朱色连线，并演示 AI 追问',
+    talkingPoint: '点击右侧「废标红线」触发左侧 A4 原文滚动高亮与 1px 朱色连线，并演示 AI 追问后一键生成投标大纲',
   },
   {
-    index: '03/06',
+    index: '03/07',
+    route: '/bid-writer',
+    title: 'AI 标书智能编写工作台',
+    talkingPoint: '拖入左侧 RAG 知识库素材至宣纸正文，点击 AI 流式落墨生成方案、插入偏离表并体验卷轴宣纸导出预览',
+  },
+  {
+    index: '04/07',
     route: '/compliance',
     title: '标前 21 项合规体检与防串标',
     talkingPoint: '点击「AI 一键修正为 90 日历天」看健康度 86→95→100 盖章，切换查重 Diff 看错别字雷同',
   },
   {
-    index: '04/06',
+    index: '05/07',
     route: '/opening-eval',
     title: '海军蓝开标大厅与 AI 辅评',
     talkingPoint: '快进倒计时并「一键批量解密」看金锁开启，切至评标台拖动专家滑块实时重排候选人',
   },
   {
-    index: '05/06',
+    index: '06/07',
     route: '/knowledge',
     title: '企业资质墙与 RAG 向量召回',
     talkingPoint: '点开资质证添加防盗水印，切至 RAG 向量切片库实测语义 Top-3 召回',
   },
   {
-    index: '06/06',
+    index: '07/07',
     route: '/projects',
     title: '全流程全景看板与汇报总结',
     talkingPoint: '拖拽卡片流转阶段、切换甘特图与时间轴，点击「AI 提效总卡」完成收尾汇报',
