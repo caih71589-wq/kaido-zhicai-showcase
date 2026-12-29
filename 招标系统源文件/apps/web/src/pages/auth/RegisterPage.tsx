@@ -180,7 +180,7 @@ export default function RegisterPage() {
             <input
               id="reg-pwd2"
               type="password"
-              placeholder="请再次输入密码"
+              placeholder="再次输入"
               value={confirmPwd}
               onChange={(e) => setConfirmPwd(e.target.value)}
             />

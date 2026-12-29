@@ -19,6 +19,7 @@ export default function OrgApplyPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const lockedWs: WorkspaceType = orgType === 'BIDDER' ? 'bidder' : 'agency';
+  const sideTheme = orgType === 'BIDDER' ? 'bidder' : orgType === 'AGENCY' ? 'agency' : 'tenderer';
   const usccValid = isValidUSCC(uscc);
 
   const handleUploadOcr = async () => {
@@ -90,7 +91,7 @@ export default function OrgApplyPage() {
   };
 
   return (
-    <AuthLayout lockedWs={lockedWs}>
+    <AuthLayout lockedWs={lockedWs} sideTheme={sideTheme}>
       <div className="auth-head-eyebrow">0{step} — 04 · ENTERPRISE ONBOARDING</div>
       <h1 className="auth-title">申请开通企业账户</h1>
       <p className="auth-sub">

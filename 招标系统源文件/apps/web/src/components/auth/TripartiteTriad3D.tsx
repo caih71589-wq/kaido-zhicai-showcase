@@ -7,7 +7,7 @@ import sealExpertUrl from '@/assets/objects/ws-seal-expert.svg';
 
 const TRIAD_R = 1.9;
 const TRIAD_CAM_Z = 10.6;
-const TRIAD_ANGLES = [90, 210, 330]; // 上 / 左下 / 右下
+const TRIAD_ANGLES = [180, 60, 300]; // 左（水平选中基准） / 右上 / 右下
 const TRIAD_PAIRS: [number, number, number][] = [
   [0, 1, 2],
   [0, 2, 1],
@@ -71,7 +71,7 @@ export function TripartiteTriad3D({ lockedWs }: { lockedWs: WorkspaceType | null
   const lockedRef = useRef<WorkspaceType | null>(lockedWs);
 
   const stateRef = useRef({
-    slotOccupant: [2, 0, 1] as [number, number, number], // 顶=评(2), 左下=投(0), 右下=招(1)
+    slotOccupant: [2, 0, 1] as [number, number, number], // 左(水平)=评(2), 右上=投(0), 右下=招(1)
     flipping: false,
     pairIdx: 0,
     lastPairIdx: -1,
@@ -89,7 +89,7 @@ export function TripartiteTriad3D({ lockedWs }: { lockedWs: WorkspaceType | null
       const targetEntity = ENTITY_META.find((e) => e.ws === lockedWs)?.id ?? 0;
       const curSlot = st.slotOccupant.indexOf(targetEntity);
       if (curSlot !== 0 && !st.flipping) {
-        // 选择包含 curSlot 与 0 的那组配对，单次 3D 两角翻面旋定至顶槽位
+        // 选择包含 curSlot 与 0 的那组配对，单次 3D 两角翻面旋定至左侧水平槽位
         const pairIdx = curSlot === 1 ? 0 : 1;
         st.pairIdx = pairIdx;
         st.dir = Math.random() < 0.5 ? 1 : -1;
@@ -254,7 +254,7 @@ export function TripartiteTriad3D({ lockedWs }: { lockedWs: WorkspaceType | null
     <div ref={anchorRef} className="triad-anchor" aria-hidden="true">
       <canvas ref={canvasRef} className="triad-canvas" />
       <div className="triad-core">
-        <BrandLogo size={54} />
+        <BrandLogo size={76} />
       </div>
       {ENTITY_META.map((item) => (
         <div

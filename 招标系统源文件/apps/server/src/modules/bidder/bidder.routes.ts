@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { PERMS } from '@kaido/shared';
+import { bidStageUpdateSchema, canTransitionBidStage, PERMS } from '@kaido/shared';
 import { cfg } from '../../config.js';
 import { sha256Hex, sm3Hash } from '../../crypto/envelope.js';
 import { decryptTimeLock, encryptTimeLock, TimelockError } from '../../crypto/timelock.js';
@@ -716,11 +716,41 @@ export async function bidderRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const v = req.viewer!;
       const { id } = req.params as { id: string };
-      const { stage } = req.body as { stage: 'evaluating' | 'writing' | 'compliance' | 'opening' | 'archived' };
+      const parsed = bidStageUpdateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return sendError(reply, req, 'VALIDATION_FAILED', '非法的项目阶段参数');
+      }
+      const nextStage = parsed.data.stage;
       const bid = store.state.bidProjects.find((b) => b.id === id && b.orgId === (v.orgId ?? 'org_hxzl'));
       if (!bid) return sendError(reply, req, 'NOT_FOUND');
-      bid.stage = stage;
+      const prevStage = bid.stage;
+      if (prevStage === nextStage) {
+        return { ok: true, bid, unchanged: true };
+      }
+      if (!canTransitionBidStage(prevStage, nextStage)) {
+        return sendError(
+          reply,
+          req,
+          'INVALID_STAGE_TRANSITION',
+          `不允许从「${prevStage}」直接跳转至「${nextStage}」`
+        );
+      }
+      bid.stage = nextStage;
       store.save();
+      const user = store.state.users.find((u) => u.id === v.userId);
+      store.appendAudit({
+        orgId: v.orgId,
+        actorUserId: v.userId,
+        actorName: user?.name ?? '投标经理',
+        actorWs: 'bidder',
+        action: 'bid.stage.transition',
+        targetType: 'bid_project',
+        targetId: bid.id,
+        ip: req.ip,
+        ua: String(req.headers['user-agent'] || ''),
+        isQaActor: v.isQaActor,
+        detail: { from: prevStage, to: nextStage },
+      });
       return { ok: true, bid };
     }
   );

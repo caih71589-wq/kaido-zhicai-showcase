@@ -94,12 +94,21 @@ export async function expertRoutes(app: FastifyInstance) {
         remainingSec: Math.max(0, Math.floor((new Date(task.windowEnd).getTime() - Date.now()) / 1000)),
         pledgeSignedAt: task.pledgeSignedAt,
         status: task.status,
-        bidders: task.bidders.map((b) => ({
-          key: b.key,
-          label: task.pledgeSignedAt ? b.anonymousLabel : b.realName,
-          realName: b.realName,
-          quoteWan: b.quoteWan,
-        })),
+        // 暗标脱敏：签署承诺书进入评审后，响应 JSON 中严禁再下发 realName
+        bidders: task.bidders.map((b) =>
+          task.pledgeSignedAt || mode === 'review'
+            ? {
+                key: b.key,
+                label: b.anonymousLabel,
+                quoteWan: b.quoteWan,
+              }
+            : {
+                key: b.key,
+                label: b.realName,
+                realName: b.realName,
+                quoteWan: b.quoteWan,
+              }
+        ),
         criteria: safeCriteria,
         scores: task.scores,
         opinionDraft: task.opinionDraft,

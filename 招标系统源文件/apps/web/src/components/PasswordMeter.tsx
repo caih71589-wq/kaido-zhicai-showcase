@@ -10,6 +10,7 @@ export function PasswordMeter({
   orgCode?: string;
 }) {
   const res = evalPasswordStrength(password, { phone, orgCode });
+  const visibleRules = res.rules.filter((r) => r.key !== 'space' && r.key !== 'weak');
   return (
     <div className="pwd-meter">
       <div className="pwd-meter-bars" aria-label={`密码强度 ${res.score}/4`}>
@@ -18,7 +19,7 @@ export function PasswordMeter({
         ))}
       </div>
       <ul className="pwd-meter-rules">
-        {res.rules.map((r) => (
+        {visibleRules.map((r) => (
           <li key={r.key} className={r.ok ? 'ok' : ''}>
             {r.ok ? '✓' : '·'} {r.label}
           </li>

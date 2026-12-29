@@ -52,7 +52,7 @@ body.auth-locked {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: radial-gradient(640px 340px at 14% 16%, rgba(11, 26, 46, 0.62), transparent 72%);
+  background: radial-gradient(640px 340px at 14% 16%, rgba(10, 8, 6, 0.36), transparent 72%);
 }
 
 .auth-rain {
@@ -140,10 +140,12 @@ body.auth-locked {
   z-index: 15;
   display: grid;
   place-items: center;
-  background: var(--paper);
-  border: 2px solid var(--gold);
-  border-radius: 2px;
-  box-shadow: 0 8px 24px -10px rgba(11, 26, 46, 0.45);
+}
+
+.triad-core .brand-mark {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .triad-seal {
@@ -158,14 +160,11 @@ body.auth-locked {
   opacity: 1;
   filter: none;
   will-change: transform;
-  border: 2px solid transparent;
-  border-radius: 2px;
-  transition: border-color 260ms var(--ease), box-shadow 260ms var(--ease);
 }
 
 .triad-seal.is-active {
-  border-color: var(--gold-hi);
-  box-shadow: 0 0 0 2px rgba(201, 161, 90, 0.55), 0 12px 26px -8px rgba(11, 26, 46, 0.55);
+  border: 0;
+  box-shadow: none;
 }
 
 .triad-seal svg {
@@ -319,7 +318,9 @@ body.auth-locked {
 }
 
 .auth-input-box input {
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
   height: 100%;
   border: 0;
   outline: 0;
@@ -327,6 +328,13 @@ body.auth-locked {
   padding: 0 14px;
   font: 400 15.5px/1.2 var(--f-body);
   color: var(--ink);
+}
+
+.auth-input-box .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin-right: 6px;
+  padding: 8px 12px;
 }
 
 .auth-input-box input.mono {
@@ -341,27 +349,31 @@ body.auth-locked {
 }
 
 /* 国际区号输入与 A-Z 弹窗 */
-.dial-wrap {
+.auth-input-box .dial-wrap {
   position: relative;
   height: 100%;
-  flex-shrink: 0;
+  width: 78px;
+  flex: 0 0 78px;
   border-right: 1px solid var(--line);
 }
 
-.dial-input,
-.dial-input:focus {
-  width: 90px;
+.auth-input-box .dial-input,
+.auth-input-box .dial-input:focus,
+.auth-input-box .dial-input:focus-visible {
+  width: 100%;
+  min-width: 0;
   height: 100%;
   border: 0;
   outline: 0;
   background: transparent;
-  padding: 0 10px 0 12px;
+  padding: 0 8px 0 12px;
   font: 500 16px/1.2 var(--f-mono);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   caret-color: var(--ink);
   color: var(--ink);
   text-align: left;
+  box-sizing: border-box;
 }
 
 .dial-popup {
@@ -573,8 +585,8 @@ body.auth-locked {
 .auth-layout[data-density="compact"] .auth-input-box {
   height: 46px;
 }
-.auth-layout[data-density="compact"] .dial-input,
-.auth-layout[data-density="compact"] .dial-input:focus {
+.auth-layout[data-density="compact"] .auth-input-box .dial-input,
+.auth-layout[data-density="compact"] .auth-input-box .dial-input:focus {
   font: 500 14.5px/1.2 var(--f-mono);
 }
 .auth-layout[data-density="compact"] .auth-submit {

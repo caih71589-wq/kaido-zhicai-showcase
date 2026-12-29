@@ -7,6 +7,7 @@ import {
   resolveDialCode,
   hasPerm,
   PERMS,
+  canTransitionBidStage,
 } from './index.js';
 
 describe('@kaido/shared', () => {
@@ -43,5 +44,15 @@ describe('@kaido/shared', () => {
     expect(hasPerm(['E_EXPERT'], PERMS.REVIEW_SUMMARIZE)).toBe(false);
     expect(hasPerm(['AUD_ADMIN'], PERMS.OPS_AUDIT_GLOBAL)).toBe(true);
     expect(hasPerm(['AUD_ADMIN'], PERMS.OPS_ORG_APPROVE)).toBe(false);
+  });
+
+  it('enforces valid bid stage transitions without skipping steps', () => {
+    expect(canTransitionBidStage('evaluating', 'writing')).toBe(true);
+    expect(canTransitionBidStage('writing', 'compliance')).toBe(true);
+    expect(canTransitionBidStage('compliance', 'opening')).toBe(true);
+    expect(canTransitionBidStage('opening', 'archived')).toBe(true);
+    expect(canTransitionBidStage('evaluating', 'archived')).toBe(false);
+    expect(canTransitionBidStage('evaluating', 'opening')).toBe(false);
+    expect(canTransitionBidStage('archived', 'writing')).toBe(false);
   });
 });

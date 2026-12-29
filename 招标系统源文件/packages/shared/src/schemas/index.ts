@@ -69,3 +69,23 @@ export const reviewScoreSchema = z.object({
   score: z.number().min(0).max(100),
   reason: z.string().max(1000).optional(),
 });
+
+export const BID_STAGES = ['evaluating', 'writing', 'compliance', 'opening', 'archived'] as const;
+export type BidStage = (typeof BID_STAGES)[number];
+
+export const ALLOWED_BID_STAGE_TRANSITIONS: Record<BidStage, readonly BidStage[]> = {
+  evaluating: ['writing'],
+  writing: ['evaluating', 'compliance'],
+  compliance: ['writing', 'opening'],
+  opening: ['archived'],
+  archived: [],
+};
+
+export const bidStageUpdateSchema = z.object({
+  stage: z.enum(BID_STAGES),
+});
+
+export function canTransitionBidStage(from: string, to: BidStage): boolean {
+  const allowed = ALLOWED_BID_STAGE_TRANSITIONS[from as BidStage];
+  return Boolean(allowed && allowed.includes(to));
+}

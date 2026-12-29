@@ -16,6 +16,8 @@
 }
 
 .ws-top-bar {
+  position: relative;
+  z-index: 35;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -213,9 +215,9 @@
   list-style: none;
   padding: 6px 0 0;
   margin: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   font-size: 12px;
   color: var(--ink-3);
 }

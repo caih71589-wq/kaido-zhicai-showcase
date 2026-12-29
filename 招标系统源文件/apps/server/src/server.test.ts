@@ -119,6 +119,16 @@ describe('@kaido/server security & tri-party integration', () => {
     });
     expect(crossRes.statusCode).toBe(403);
 
+    // Invalid bid stage jump must be rejected with 409 INVALID_STAGE_TRANSITION
+    const invalidStageRes = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/b/projects/bid_001/stage',
+      headers: { authorization: `Bearer ${bidderToken}` },
+      payload: { stage: 'archived' },
+    });
+    expect(invalidStageRes.statusCode).toBe(409);
+    expect(invalidStageRes.json().code).toBe('INVALID_STAGE_TRANSITION');
+
     // Bidder time-lock decrypt before openingAt must get 423 TIMELOCK_NOT_REACHED
     const tlRes = await app.inject({
       method: 'POST',
@@ -178,6 +188,11 @@ describe('@kaido/server security & tri-party integration', () => {
     });
     expect(beforeScore.statusCode).toBe(200);
     expect(beforeScore.json().criteria[0].revealedAiRef).toEqual({});
+    // Blind review payload must not leak bidder realName after pledge is signed
+    for (const bidder of beforeScore.json().bidders) {
+      expect(bidder.realName).toBeUndefined();
+      expect(bidder.label).toContain('暗标');
+    }
 
     const scoreRes = await app.inject({
       method: 'PUT',

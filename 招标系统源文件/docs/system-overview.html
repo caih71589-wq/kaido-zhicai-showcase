@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KaiDo智采 v1.0 · 可点击系统总览看板</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --panel: #ffffff;
+    --panel-alt: #fbfaf7;
+    --ink: #1e2022;
+    --muted: #666c75;
+    --line: #e4e0d6;
+    --accent: #b83b2a;
+    --accent-soft: #faeae7;
+    --ok: #1d6f4a;
+    --ok-soft: #e6f4ed;
+    --warn: #9a6208;
+    --warn-soft: #fdf2dc;
+    --info: #1d4e89;
+    --info-soft: #e6eef8;
+    --purple: #633c9e;
+    --purple-soft: #f0eaf8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --radius: 10px;
+    --shadow: 0 2px 10px rgba(24, 24, 27, 0.04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  a { color: var(--info); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .seal {
+    width: 34px; height: 34px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    display: grid; place-items: center;
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+  .search-wrap { flex: 1; min-width: 240px; max-width: 420px; }
+  .search-wrap input {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel-alt);
+    font-size: 13.5px;
+    color: var(--ink);
+    outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--accent); background: #fff; }
+  .refresh-hint { font-size: 12px; color: var(--muted); }
+  .refresh-hint code { background: var(--panel-alt); border: 1px solid var(--line); padding: 2px 6px; border-radius: 5px; }
+
+  .container { max-width: 1420px; margin: 0 auto; padding: 20px 24px 60px; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .kpi:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .kpi .num { font-size: 24px; font-weight: 700; font-family: var(--mono); line-height: 1.2; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .kpi .hint { font-size: 11px; color: var(--ok); margin-top: 4px; }
+  .kpi.warn .hint { color: var(--warn); }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+  }
+  .tab-btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.12s;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tab-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 15.5px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .panel h3 { margin: 14px 0 8px; font-size: 14px; }
+
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--panel-alt);
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.active:hover { color: #fff; }
+
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 0.9fr auto 1fr auto 0.8fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .arch-col {
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .arch-col-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .arch-node {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 11px;
+    cursor: pointer;
+    transition: border-color 0.12s, transform 0.12s;
+  }
+  .arch-node:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .arch-node strong { display: block; font-size: 13px; }
+  .arch-node span { font-size: 11.5px; color: var(--muted); }
+  .arch-arrow { display: grid; place-items: center; font-size: 18px; color: var(--muted); font-weight: 700; }
+
+  .alert-box {
+    border-left: 4px solid var(--warn);
+    background: var(--warn-soft);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  .alert-box.ok { border-color: var(--ok); background: var(--ok-soft); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--panel-alt); color: var(--muted); font-weight: 600; font-size: 12px; position: sticky; top: 63px; }
+  tr:hover td { background: #fcfbf8; }
+  .table-wrap { overflow-x: auto; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--mono);
+    margin: 1px 3px 1px 0;
+    white-space: nowrap;
+  }
+  .b-GET { background: var(--ok-soft); color: var(--ok); }
+  .b-POST { background: var(--info-soft); color: var(--info); }
+  .b-PATCH, .b-PUT { background: var(--warn-soft); color: var(--warn); }
+  .b-DELETE { background: var(--accent-soft); color: var(--accent); }
+  .b-perm { background: var(--purple-soft); color: var(--purple); cursor: pointer; }
+  .b-perm:hover { outline: 1px solid var(--purple); }
+  .b-ws { background: var(--info-soft); color: var(--info); }
+  .b-ok { background: var(--ok-soft); color: var(--ok); }
+  .b-warn { background: var(--warn-soft); color: var(--warn); }
+  .b-err { background: var(--accent-soft); color: var(--accent); }
+  .b-muted { background: #efede7; color: var(--muted); }
+
+  .matrix-table th, .matrix-table td { text-align: center; padding: 5px 4px; font-size: 11.5px; }
+  .matrix-table td.perm-cell { text-align: left; white-space: nowrap; font-family: var(--mono); position: sticky; left: 0; background: #fff; z-index: 1; }
+  .matrix-table tr:hover td.perm-cell { background: #fcfbf8; }
+  .matrix-table th.role-head { writing-mode: vertical-rl; text-orientation: mixed; height: 112px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+  .matrix-table th.role-head.hl { background: var(--accent-soft); color: var(--accent); }
+  .matrix-table tr.hl td { background: #fdf6f4 !important; }
+  .dot-yes { color: var(--ok); font-weight: 700; font-size: 14px; }
+  .dot-no { color: #dad5c9; }
+
+  .stage-flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+  .stage-node {
+    padding: 10px 14px;
+    border: 2px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    cursor: pointer;
+    min-width: 126px;
+    text-align: center;
+    transition: all 0.12s;
+  }
+  .stage-node.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .stage-node.allowed { border-color: var(--ok); background: var(--ok-soft); }
+  .stage-node.blocked { opacity: 0.45; }
+  .stage-node code { font-weight: 700; display: block; }
+  .stage-node small { color: var(--muted); font-size: 11px; }
+
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+  .anchor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .anchor-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--panel-alt);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .anchor-card strong { font-size: 13px; }
+  .anchor-card small { color: var(--muted); font-size: 12px; }
+
+  .prompt-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    background: var(--panel-alt);
+    margin-bottom: 10px;
+  }
+  .prompt-card pre {
+    margin: 8px 0 0;
+    padding: 10px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    white-space: pre-wrap;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .copy-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .wizard-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-right: 8px;
+    font-size: 13px;
+  }
+  .wizard-btn.yes { border-color: var(--ok); color: var(--ok); }
+  .wizard-btn.no { border-color: var(--accent); color: var(--accent); }
+  .hidden { display: none !important; }
+
+  @media (max-width: 980px) {
+    .arch-grid { grid-template-columns: 1fr; }
+    .arch-arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="seal">凯</div>
+    <div>
+      <h1>KaiDo智采 v1.0 · 系统总览看板</h1>
+      <div class="sub" id="gen-meta">自动扫描真实源码生成 · 离线可用</div>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <input id="global-search" type="search" placeholder="全局搜索：路由 / 接口 / 权限 / 角色 / 错误码 / 文件..." />
+  </div>
+  <div class="refresh-hint">更新数据：<code>npm run overview</code></div>
+</header>
+
+<main class="container">
+  <section class="kpi-grid" id="kpi-grid"></section>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="arch">🗺 全局架构与锚点</button>
+    <button class="tab-btn" data-tab="routes">🖥 前端页面地图</button>
+    <button class="tab-btn" data-tab="apis">🔌 后端接口索引</button>
+    <button class="tab-btn" data-tab="rbac">🔐 角色权限矩阵</button>
+    <button class="tab-btn" data-tab="states">🔄 状态机与错误码</button>
+    <button class="tab-btn" data-tab="qa">🧪 数据库 / 真假核验 / 排障</button>
+  </nav>
+
+  <section id="tab-arch" class="tab-pane"></section>
+  <section id="tab-routes" class="tab-pane hidden"></section>
+  <section id="tab-apis" class="tab-pane hidden"></section>
+  <section id="tab-rbac" class="tab-pane hidden"></section>
+  <section id="tab-states" class="tab-pane hidden"></section>
+  <section id="tab-qa" class="tab-pane hidden"></section>
+</main>
+
+<script id="overview-data" type="application/json">{"generatedAt":"2026-12-29T07:50:53.758Z","rootPath":"/Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件","stats":{"webRoutes":36,"endpoints":99,"testedEndpoints":9,"unreferencedEndpoints":13,"roles":16,"perms":41,"errorCodes":20,"schemas":7,"testCases":10,"prismaModels":14,"sqliteTables":2},"anchors":[{"label":"前端路由与权限守卫","path":"apps/web/src/app/router.tsx","desc":"所有页面路由及 RequireWs / RequirePerm / RequireAdmin","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/app/router.tsx"},{"label":"侧边栏菜单配置","path":"apps/web/src/layouts/nav.ts","desc":"三端与企业管理菜单文案映射","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/layouts/nav.ts"},{"label":"统一权限矩阵（真值源）","path":"packages/shared/src/permissions.ts","desc":"16 角色 × 41 权限","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/packages/shared/src/permissions.ts"},{"label":"共享输入校验与状态机","path":"packages/shared/src/schemas/index.ts","desc":"7 个 Zod Schema + ALLOWED_BID_STAGE_TRANSITIONS","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/packages/shared/src/schemas/index.ts"},{"label":"统一错误码字典","path":"packages/shared/src/errors.ts","desc":"20 个前后端通用错误码","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/packages/shared/src/errors.ts"},{"label":"后端总入口与中间件","path":"apps/server/src/app.ts","desc":"X-Request-Id / Helmet / CORS / 限流 / 路由注册","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/app.ts"},{"label":"后端鉴权拦截守卫","path":"apps/server/src/auth/guard.ts","desc":"authenticate → requireWs → requirePerm","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/auth/guard.ts"},{"label":"实际运行 SQLite 存储","path":"apps/server/src/db/store.ts","desc":"app_snapshot + audit_logs（SM3 哈希链）","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/db/store.ts"},{"label":"规划中 Postgres Prisma 模型","path":"apps/server/prisma/schema.prisma","desc":"14 个 Model（当前运行时未直连）","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/prisma/schema.prisma"},{"label":"内置灰盒查验抽屉","path":"apps/web/src/components/QaDrawer.tsx","desc":"ROOT00 专属：看 Qwen 真假状态与 SM3 校验","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/components/QaDrawer.tsx"},{"label":"后端安全集成测试","path":"apps/server/src/server.test.ts","desc":"加解密、防重放、越权、暗标脱敏、状态机回归","fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/server.test.ts"}],"webRoutes":[{"path":"/","label":"RootRedirect","domain":"auth","component":"RootRedirect","file":"apps/web/src/app/router.tsx","line":63,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/app/router.tsx#L63","auth":false,"ws":null,"perm":null,"adminOnly":false,"apis":[]},{"path":"/login","label":"LoginPage","domain":"auth","component":"LoginPage","file":"apps/web/src/pages/auth/LoginPage.tsx","line":9,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/auth/LoginPage.tsx#L9","auth":false,"ws":null,"perm":null,"adminOnly":false,"apis":["/auth/resolve-tenant","/auth/sms","/auth/login"]},{"path":"/register","label":"RegisterPage","domain":"auth","component":"RegisterPage","file":"apps/web/src/pages/auth/RegisterPage.tsx","line":10,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/auth/RegisterPage.tsx#L10","auth":false,"ws":null,"perm":null,"adminOnly":false,"apis":["/auth/sms","/auth/register"]},{"path":"/forgot","label":"ForgotPage","domain":"auth","component":"ForgotPage","file":"apps/web/src/pages/auth/ForgotPage.tsx","line":10,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/auth/ForgotPage.tsx#L10","auth":false,"ws":null,"perm":null,"adminOnly":false,"apis":["/auth/sms","/auth/forgot"]},{"path":"/login/2fa","label":"TwoFactorPage","domain":"auth","component":"TwoFactorPage","file":"apps/web/src/pages/auth/TwoFactorPage.tsx","line":8,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/auth/TwoFactorPage.tsx#L8","auth":false,"ws":null,"perm":null,"adminOnly":false,"apis":["/auth/2fa/verify"]},{"path":"/org/apply","label":"OrgApplyPage","domain":"org","component":"OrgApplyPage","file":"apps/web/src/pages/auth/OrgApplyPage.tsx","line":8,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/auth/OrgApplyPage.tsx#L8","auth":false,"ws":null,"perm":null,"adminOnly":false,"apis":["/orgs/ocr-license","/orgs/apply"]},{"path":"/select-workspace","label":"SelectWorkspacePage","domain":"auth","component":"SelectWorkspacePage","file":"apps/web/src/pages/auth/SelectWorkspacePage.tsx","line":16,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/auth/SelectWorkspacePage.tsx#L16","auth":true,"ws":null,"perm":null,"adminOnly":false,"apis":[]},{"path":"/me","label":"MePage","domain":"auth","component":"MePage","file":"apps/web/src/pages/me/MePage.tsx","line":10,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/me/MePage.tsx#L10","auth":true,"ws":null,"perm":null,"adminOnly":false,"apis":["/me/sessions","/me/profile","/me/password","/me/2fa/setup","/me/2fa/enable","/me/2fa/disable","/me/expert-apply","/me/delete","/me/sessions/:param"]},{"path":"/b/home","label":"工作台","domain":"bidder","component":"BidderHomePage","file":"apps/web/src/pages/bidder/BidderPages.tsx","line":28,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/bidder/BidderPages.tsx#L28","auth":true,"ws":"bidder","perm":null,"adminOnly":false,"apis":["/b/home"]},{"path":"/b/radar","label":"商机雷达","domain":"bidder","component":"BidderRadarPage","file":"apps/web/src/pages/bidder/BidderPages.tsx","line":116,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/bidder/BidderPages.tsx#L116","auth":true,"ws":"bidder","perm":"radar:read","adminOnly":false,"apis":["/b/radar/notices","/b/radar/notices/:param/favorite","/b/radar/keywords"]},{"path":"/b/reader","label":"招标解读","domain":"bidder","component":"BidderReaderPage","file":"apps/web/src/pages/bidder/BidderPages.tsx","line":262,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/bidder/BidderPages.tsx#L262","auth":true,"ws":"bidder","perm":"tender_doc:read","adminOnly":false,"apis":["/b/tender-docs","/b/tender-docs/:param/ask","/b/tender-docs/:param/clauses/:param/ack"]},{"path":"/b/writer","label":"标书编写","domain":"bidder","component":"BidderWriterPage","file":"apps/web/src/pages/bidder/BidderPages.tsx","line":455,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/bidder/BidderPages.tsx#L455","auth":true,"ws":"bidder","perm":"bid:edit_assigned","adminOnly":false,"apis":["/b/bids","/b/bids/:param/sections/:param","/b/bids/:param/sections/:param/ai-generate","/b/bids/:param/paragraph-rewrite","/b/bids/:param/export-docx"]},{"path":"/b/approval","label":"审批签章","domain":"bidder","component":"BidderApprovalPage","file":"apps/web/src/pages/bidder/BidderPages.tsx","line":677,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/bidder/BidderPages.tsx#L677","auth":true,"ws":"bidder","perm":null,"adminOnly":false,"apis":["/b/bids","/b/bids/:param/sections/:param/review-action","/b/bids/:param/seal","/b/bids/:param/decrypt-preview"]},{"path":"/b/check","label":"标前体检","domain":"bidder","component":"BidderCheckPage","file":"apps/web/src/pages/bidder/BidderPages.tsx","line":782,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/bidder/BidderPages.tsx#L782","auth":true,"ws":"bidder","perm":"compliance_self:run","adminOnly":false,"apis":["/b/check","/b/check/run","/b/check/fix/:param"]},{"path":"/b/knowledge","label":"资质知识","domain":"bidder","component":"BidderKnowledgePage","file":"apps/web/src/pages/bidder/BidderPages.tsx","line":886,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/bidder/BidderPages.tsx#L886","auth":true,"ws":"bidder","perm":"knowledge:read","adminOnly":false,"apis":["/b/knowledge","/b/knowledge/search","/b/certs/ocr"]},{"path":"/b/projects","label":"投标看板","domain":"bidder","component":"BidderProjectsPage","file":"apps/web/src/pages/bidder/BidderPages.tsx","line":982,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/bidder/BidderPages.tsx#L982","auth":true,"ws":"bidder","perm":"project_b:read","adminOnly":false,"apis":["/b/bids","/b/projects/:param/stage"]},{"path":"/a/home","label":"工作台","domain":"agency","component":"AgencyHomePage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":37,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L37","auth":true,"ws":"agency","perm":null,"adminOnly":false,"apis":["/a/home"]},{"path":"/a/projects","label":"招标项目","domain":"agency","component":"AgencyProjectsPage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":89,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L89","auth":true,"ws":"agency","perm":null,"adminOnly":false,"apis":["/a/projects"]},{"path":"/a/doc-review","label":"文件审查","domain":"agency","component":"AgencyDocReviewPage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":156,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L156","auth":true,"ws":"agency","perm":"agency_doc:review","adminOnly":false,"apis":["/a/doc-review/prj_001","/a/doc-review/prj_001/run","/a/doc-review/prj_001/issues/:param/accept"]},{"path":"/a/documents","label":"文书生成","domain":"agency","component":"AgencyDocumentsPage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":275,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L275","auth":true,"ws":"agency","perm":"agency_doc:generate","adminOnly":false,"apis":["/a/documents/prj_001","/a/documents/prj_001/generate"]},{"path":"/a/clarify","label":"澄清答疑","domain":"agency","component":"AgencyClarifyPage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":379,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L379","auth":true,"ws":"agency","perm":"clarify:manage","adminOnly":false,"apis":["/a/clarify/prj_001","/a/clarify/prj_001/group","/a/clarify/prj_001/:param/reply"]},{"path":"/a/opening","label":"开标记录","domain":"agency","component":"AgencyOpeningPage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":455,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L455","auth":true,"ws":"agency","perm":"opening:record","adminOnly":false,"apis":["/a/opening/prj_001","/a/opening/prj_001/records"]},{"path":"/a/collusion","label":"清标风控","domain":"agency","component":"AgencyCollusionPage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":524,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L524","auth":true,"ws":"agency","perm":"collusion:analyze","adminOnly":false,"apis":["/a/collusion/prj_001"]},{"path":"/a/experts","label":"专家组织","domain":"agency","component":"AgencyExpertsPage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":589,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L589","auth":true,"ws":"agency","perm":"agency_project:manage","adminOnly":false,"apis":["/a/experts/prj_001","/a/experts/prj_001/assign"]},{"path":"/a/archive","label":"项目归档","domain":"agency","component":"AgencyArchivePage","file":"apps/web/src/pages/agency/AgencyPages.tsx","line":680,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/agency/AgencyPages.tsx#L680","auth":true,"ws":"agency","perm":"archive:read","adminOnly":false,"apis":["/a/archive/prj_001"]},{"path":"/e/tasks","label":"评审任务","domain":"expert","component":"ExpertTasksPage","file":"apps/web/src/pages/expert/ExpertPages.tsx","line":23,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/expert/ExpertPages.tsx#L23","auth":true,"ws":"expert","perm":"review:read_assigned","adminOnly":false,"apis":["/e/tasks"]},{"path":"/e/tasks/:id/pledge","label":"回避签署","domain":"expert","component":"ExpertPledgePage","file":"apps/web/src/pages/expert/ExpertPages.tsx","line":86,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/expert/ExpertPages.tsx#L86","auth":true,"ws":"expert","perm":"review:sign","adminOnly":false,"apis":["/e/tasks/:param","/e/tasks/:param/pledge"]},{"path":"/e/tasks/:id/review","label":"独立评审","domain":"expert","component":"ExpertReviewPage","file":"apps/web/src/pages/expert/ExpertPages.tsx","line":234,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/expert/ExpertPages.tsx#L234","auth":true,"ws":"expert","perm":"review:score","adminOnly":false,"apis":["/e/tasks/:param","/e/tasks/:param/scores"]},{"path":"/e/tasks/:id/opinion","label":"评审意见","domain":"expert","component":"ExpertOpinionPage","file":"apps/web/src/pages/expert/ExpertPages.tsx","line":400,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/expert/ExpertPages.tsx#L400","auth":true,"ws":"expert","perm":"review:score","adminOnly":false,"apis":["/e/tasks/:param","/e/tasks/:param/opinion"]},{"path":"/e/tasks/:id/summary","label":"组长汇总","domain":"expert","component":"ExpertSummaryPage","file":"apps/web/src/pages/expert/ExpertPages.tsx","line":479,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/expert/ExpertPages.tsx#L479","auth":true,"ws":"expert","perm":"review:summarize","adminOnly":false,"apis":["/e/tasks/:param/summary","/e/tasks/:param/summary/sign"]},{"path":"/org/profile","label":"企业信息","domain":"org","component":"OrgProfilePage","file":"apps/web/src/pages/org/OrgPages.tsx","line":9,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/org/OrgPages.tsx#L9","auth":true,"ws":null,"perm":null,"adminOnly":false,"apis":["/org/profile"]},{"path":"/org/members","label":"员工账户","domain":"org","component":"OrgMembersPage","file":"apps/web/src/pages/org/OrgPages.tsx","line":43,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/org/OrgPages.tsx#L43","auth":true,"ws":null,"perm":"org:member_manage","adminOnly":false,"apis":["/org/members","/org/members/:param","/org/members/:param/reset-password","/org/members/:param/kick","/org/members/:param/handover"]},{"path":"/org/security","label":"安全策略","domain":"org","component":"OrgSecurityPage","file":"apps/web/src/pages/org/OrgPages.tsx","line":338,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/org/OrgPages.tsx#L338","auth":true,"ws":null,"perm":"org:policy_manage","adminOnly":false,"apis":["/org/security-policy"]},{"path":"/org/audit","label":"安全审计","domain":"org","component":"OrgAuditPage","file":"apps/web/src/pages/org/OrgPages.tsx","line":425,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/org/OrgPages.tsx#L425","auth":true,"ws":null,"perm":"org:audit_read","adminOnly":false,"apis":["/org/audit","/org/audit/verify"]},{"path":"/admin","label":"AdminPage","domain":"admin","component":"AdminPage","file":"apps/web/src/pages/admin/AdminPage.tsx","line":8,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/admin/AdminPage.tsx#L8","auth":true,"ws":null,"perm":null,"adminOnly":true,"apis":["/admin/sys/overview","/admin/security/risks","/admin/audit/global","/admin/orgs/:param/review","/admin/security/rotate-kek","/admin/security/block-ip","/admin/audit/verify"]},{"path":"/403","label":"Forbidden403","domain":"auth","component":"Forbidden403","file":"apps/web/src/pages/errors/Forbidden403.tsx","line":6,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/web/src/pages/errors/Forbidden403.tsx#L6","auth":false,"ws":null,"perm":null,"adminOnly":false,"apis":[]}],"endpoints":[{"method":"GET","path":"/api/v1/admin/sys/overview","shortPath":"/admin/sys/overview","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":8,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L8","guards":["authenticate","admin:SYS_ADMIN"],"reqPerm":null,"reqWs":null,"reqAdmin":"SYS_ADMIN","tested":false,"webCallers":["/admin"]},{"method":"POST","path":"/api/v1/admin/orgs/:id/review","shortPath":"/admin/orgs/:id/review","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":44,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L44","guards":["authenticate","admin:SYS_ADMIN"],"reqPerm":null,"reqWs":null,"reqAdmin":"SYS_ADMIN","tested":false,"webCallers":["/admin"]},{"method":"GET","path":"/api/v1/admin/security/risks","shortPath":"/admin/security/risks","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":74,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L74","guards":["authenticate","admin:SEC_ADMIN"],"reqPerm":null,"reqWs":null,"reqAdmin":"SEC_ADMIN","tested":false,"webCallers":["/admin"]},{"method":"POST","path":"/api/v1/admin/security/block-ip","shortPath":"/admin/security/block-ip","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":89,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L89","guards":["authenticate","admin:SEC_ADMIN"],"reqPerm":null,"reqWs":null,"reqAdmin":"SEC_ADMIN","tested":false,"webCallers":["/admin"]},{"method":"POST","path":"/api/v1/admin/security/rotate-kek","shortPath":"/admin/security/rotate-kek","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":118,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L118","guards":["authenticate","admin:SEC_ADMIN"],"reqPerm":null,"reqWs":null,"reqAdmin":"SEC_ADMIN","tested":false,"webCallers":["/admin"]},{"method":"GET","path":"/api/v1/admin/audit/global","shortPath":"/admin/audit/global","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":146,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L146","guards":["authenticate","admin:AUD_ADMIN"],"reqPerm":null,"reqWs":null,"reqAdmin":"AUD_ADMIN","tested":false,"webCallers":["/admin"]},{"method":"POST","path":"/api/v1/admin/audit/verify","shortPath":"/admin/audit/verify","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":156,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L156","guards":["authenticate","admin:AUD_ADMIN"],"reqPerm":null,"reqWs":null,"reqAdmin":"AUD_ADMIN","tested":false,"webCallers":["/admin"]},{"method":"GET","path":"/api/v1/ops/qa/probe","shortPath":"/ops/qa/probe","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":165,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L165","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"POST","path":"/api/v1/ops/reset-seed","shortPath":"/ops/reset-seed","module":"admin","file":"apps/server/src/modules/admin/admin.routes.ts","line":179,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/admin/admin.routes.ts#L179","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"GET","path":"/api/v1/a/home","shortPath":"/a/home","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":15,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L15","guards":["authenticate","ws:agency"],"reqPerm":null,"reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/home"]},{"method":"GET","path":"/api/v1/a/projects","shortPath":"/a/projects","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":52,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L52","guards":["authenticate","ws:agency"],"reqPerm":null,"reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/projects"]},{"method":"POST","path":"/api/v1/a/projects","shortPath":"/a/projects","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":78,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L78","guards":["authenticate","ws:agency","perm:agency_project:create"],"reqPerm":"agency_project:create","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/projects"]},{"method":"GET","path":"/api/v1/a/doc-review/:projectId","shortPath":"/a/doc-review/:projectId","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":128,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L128","guards":["authenticate","ws:agency","perm:agency_doc:review"],"reqPerm":"agency_doc:review","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/doc-review"]},{"method":"POST","path":"/api/v1/a/doc-review/:projectId/run","shortPath":"/a/doc-review/:projectId/run","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":145,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L145","guards":["authenticate","ws:agency","perm:agency_doc:review"],"reqPerm":"agency_doc:review","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/doc-review"]},{"method":"POST","path":"/api/v1/a/doc-review/:projectId/issues/:issueId/accept","shortPath":"/a/doc-review/:projectId/issues/:issueId/accept","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":200,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L200","guards":["authenticate","ws:agency","perm:agency_doc:review"],"reqPerm":"agency_doc:review","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/doc-review"]},{"method":"GET","path":"/api/v1/a/documents/:projectId","shortPath":"/a/documents/:projectId","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":219,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L219","guards":["authenticate","ws:agency","perm:agency_doc:generate"],"reqPerm":"agency_doc:generate","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/documents"]},{"method":"POST","path":"/api/v1/a/documents/:projectId/generate","shortPath":"/a/documents/:projectId/generate","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":230,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L230","guards":["authenticate","ws:agency","perm:agency_doc:generate"],"reqPerm":"agency_doc:generate","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/documents"]},{"method":"GET","path":"/api/v1/a/clarify/:projectId","shortPath":"/a/clarify/:projectId","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":283,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L283","guards":["authenticate","ws:agency","perm:clarify:manage"],"reqPerm":"clarify:manage","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/clarify"]},{"method":"POST","path":"/api/v1/a/clarify/:projectId/group","shortPath":"/a/clarify/:projectId/group","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":294,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L294","guards":["authenticate","ws:agency","perm:clarify:manage"],"reqPerm":"clarify:manage","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/clarify"]},{"method":"POST","path":"/api/v1/a/clarify/:projectId/:clarifyId/reply","shortPath":"/a/clarify/:projectId/:clarifyId/reply","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":321,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L321","guards":["authenticate","ws:agency","perm:clarify:manage"],"reqPerm":"clarify:manage","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/clarify"]},{"method":"GET","path":"/api/v1/a/opening/:projectId","shortPath":"/a/opening/:projectId","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":338,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L338","guards":["authenticate","ws:agency","perm:opening:record"],"reqPerm":"opening:record","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/opening"]},{"method":"POST","path":"/api/v1/a/opening/:projectId/records","shortPath":"/a/opening/:projectId/records","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":355,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L355","guards":["authenticate","ws:agency","perm:opening:record"],"reqPerm":"opening:record","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/opening"]},{"method":"GET","path":"/api/v1/a/collusion/:projectId","shortPath":"/a/collusion/:projectId","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":396,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L396","guards":["authenticate","ws:agency","perm:collusion:analyze"],"reqPerm":"collusion:analyze","reqWs":"agency","reqAdmin":null,"tested":true,"webCallers":["/a/collusion"]},{"method":"GET","path":"/api/v1/a/experts/:projectId","shortPath":"/a/experts/:projectId","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":418,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L418","guards":["authenticate","ws:agency","perm:agency_project:manage"],"reqPerm":"agency_project:manage","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/experts"]},{"method":"POST","path":"/api/v1/a/experts/:projectId/assign","shortPath":"/a/experts/:projectId/assign","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":454,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L454","guards":["authenticate","ws:agency","perm:agency_project:manage"],"reqPerm":"agency_project:manage","reqWs":"agency","reqAdmin":null,"tested":true,"webCallers":["/a/experts"]},{"method":"GET","path":"/api/v1/a/archive/:projectId","shortPath":"/a/archive/:projectId","module":"agency","file":"apps/server/src/modules/agency/agency.routes.ts","line":526,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/agency/agency.routes.ts#L526","guards":["authenticate","ws:agency","perm:archive:read"],"reqPerm":"archive:read","reqWs":"agency","reqAdmin":null,"tested":false,"webCallers":["/a/archive"]},{"method":"GET","path":"/api/v1/system/time","shortPath":"/system/time","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":123,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L123","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"GET","path":"/api/v1/auth/crypto-key","shortPath":"/auth/crypto-key","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":134,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L134","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":true,"webCallers":[]},{"method":"GET","path":"/api/v1/auth/resolve-tenant","shortPath":"/auth/resolve-tenant","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":138,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L138","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/login"]},{"method":"GET","path":"/api/v1/auth/captcha","shortPath":"/auth/captcha","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":167,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L167","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"POST","path":"/api/v1/auth/sms","shortPath":"/auth/sms","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":182,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L182","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/login","/register","/forgot"]},{"method":"POST","path":"/api/v1/auth/register","shortPath":"/auth/register","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":213,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L213","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/register"]},{"method":"POST","path":"/api/v1/auth/login","shortPath":"/auth/login","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":332,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L332","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":true,"webCallers":["/login"]},{"method":"POST","path":"/api/v1/auth/2fa/verify","shortPath":"/auth/2fa/verify","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":548,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L548","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/login/2fa"]},{"method":"POST","path":"/api/v1/auth/refresh","shortPath":"/auth/refresh","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":608,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L608","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"POST","path":"/api/v1/auth/logout","shortPath":"/auth/logout","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":703,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L703","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"POST","path":"/api/v1/auth/switch-workspace","shortPath":"/auth/switch-workspace","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":713,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L713","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"POST","path":"/api/v1/auth/forgot","shortPath":"/auth/forgot","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":753,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L753","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/forgot"]},{"method":"GET","path":"/api/v1/me","shortPath":"/me","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":801,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L801","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"PATCH","path":"/api/v1/me/profile","shortPath":"/me/profile","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":818,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L818","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"PATCH","path":"/api/v1/me/password","shortPath":"/me/password","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":832,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L832","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"POST","path":"/api/v1/me/2fa/setup","shortPath":"/me/2fa/setup","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":898,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L898","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"POST","path":"/api/v1/me/2fa/enable","shortPath":"/me/2fa/enable","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":907,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L907","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"POST","path":"/api/v1/me/2fa/disable","shortPath":"/me/2fa/disable","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":923,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L923","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"GET","path":"/api/v1/me/sessions","shortPath":"/me/sessions","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":933,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L933","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"DELETE","path":"/api/v1/me/sessions/:id","shortPath":"/me/sessions/:id","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":949,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L949","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"POST","path":"/api/v1/me/expert-apply","shortPath":"/me/expert-apply","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":959,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L959","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"POST","path":"/api/v1/me/delete","shortPath":"/me/delete","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":977,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L977","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/me"]},{"method":"POST","path":"/api/v1/me/delete/cancel","shortPath":"/me/delete/cancel","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":1016,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L1016","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"GET","path":"/api/v1/me/notifications","shortPath":"/me/notifications","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":1027,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L1027","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"POST","path":"/api/v1/me/notifications/:id/read","shortPath":"/me/notifications/:id/read","module":"auth","file":"apps/server/src/modules/auth/auth.routes.ts","line":1034,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/auth/auth.routes.ts#L1034","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"GET","path":"/api/v1/b/home","shortPath":"/b/home","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":17,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L17","guards":["authenticate","ws:bidder"],"reqPerm":null,"reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/home"]},{"method":"GET","path":"/api/v1/b/radar/notices","shortPath":"/b/radar/notices","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":61,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L61","guards":["authenticate","ws:bidder","perm:radar:read"],"reqPerm":"radar:read","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/radar"]},{"method":"POST","path":"/api/v1/b/radar/notices/:id/favorite","shortPath":"/b/radar/notices/:id/favorite","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":102,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L102","guards":["authenticate","ws:bidder","perm:radar:read"],"reqPerm":"radar:read","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/radar"]},{"method":"PUT","path":"/api/v1/b/radar/keywords","shortPath":"/b/radar/keywords","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":119,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L119","guards":["authenticate","ws:bidder","perm:radar:subscribe"],"reqPerm":"radar:subscribe","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/radar"]},{"method":"GET","path":"/api/v1/b/tender-docs","shortPath":"/b/tender-docs","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":133,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L133","guards":["authenticate","ws:bidder","perm:tender_doc:read"],"reqPerm":"tender_doc:read","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/reader"]},{"method":"POST","path":"/api/v1/b/tender-docs","shortPath":"/b/tender-docs","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":145,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L145","guards":["authenticate","ws:bidder","perm:tender_doc:upload"],"reqPerm":"tender_doc:upload","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/reader"]},{"method":"POST","path":"/api/v1/b/tender-docs/:id/clauses/:cid/ack","shortPath":"/b/tender-docs/:id/clauses/:cid/ack","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":244,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L244","guards":["authenticate","ws:bidder","perm:tender_doc:analyze"],"reqPerm":"tender_doc:analyze","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/reader"]},{"method":"POST","path":"/api/v1/b/tender-docs/:id/ask","shortPath":"/b/tender-docs/:id/ask","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":259,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L259","guards":["authenticate","ws:bidder","perm:tender_doc:analyze"],"reqPerm":"tender_doc:analyze","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/reader"]},{"method":"GET","path":"/api/v1/b/bids","shortPath":"/b/bids","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":315,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L315","guards":["authenticate","ws:bidder"],"reqPerm":null,"reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/writer","/b/approval","/b/projects"]},{"method":"PATCH","path":"/api/v1/b/bids/:id/sections/:sid","shortPath":"/b/bids/:id/sections/:sid","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":350,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L350","guards":["authenticate","ws:bidder","perm:bid:edit_assigned"],"reqPerm":"bid:edit_assigned","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/writer"]},{"method":"POST","path":"/api/v1/b/bids/:id/sections/:sid/ai-generate","shortPath":"/b/bids/:id/sections/:sid/ai-generate","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":378,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L378","guards":["authenticate","ws:bidder","perm:bid:edit_assigned"],"reqPerm":"bid:edit_assigned","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/writer"]},{"method":"POST","path":"/api/v1/b/bids/:id/paragraph-rewrite","shortPath":"/b/bids/:id/paragraph-rewrite","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":410,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L410","guards":["authenticate","ws:bidder","perm:bid:edit_assigned"],"reqPerm":"bid:edit_assigned","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/writer"]},{"method":"POST","path":"/api/v1/b/bids/:id/sections/:sid/review-action","shortPath":"/b/bids/:id/sections/:sid/review-action","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":444,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L444","guards":["authenticate","ws:bidder","perm:bid:approve"],"reqPerm":"bid:approve","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/approval"]},{"method":"POST","path":"/api/v1/b/bids/:id/seal","shortPath":"/b/bids/:id/seal","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":474,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L474","guards":["authenticate","ws:bidder","perm:bid:approve"],"reqPerm":"bid:approve","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/approval"]},{"method":"POST","path":"/api/v1/b/bids/:id/decrypt-preview","shortPath":"/b/bids/:id/decrypt-preview","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":514,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L514","guards":["authenticate","ws:bidder"],"reqPerm":null,"reqWs":"bidder","reqAdmin":null,"tested":true,"webCallers":["/b/approval"]},{"method":"POST","path":"/api/v1/b/bids/:id/export-docx","shortPath":"/b/bids/:id/export-docx","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":546,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L546","guards":["authenticate","ws:bidder","perm:bid:export"],"reqPerm":"bid:export","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/writer"]},{"method":"GET","path":"/api/v1/b/check","shortPath":"/b/check","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":579,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L579","guards":["authenticate","ws:bidder","perm:compliance_self:run"],"reqPerm":"compliance_self:run","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/check"]},{"method":"POST","path":"/api/v1/b/check/run","shortPath":"/b/check/run","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":595,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L595","guards":["authenticate","ws:bidder","perm:compliance_self:run"],"reqPerm":"compliance_self:run","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/check"]},{"method":"POST","path":"/api/v1/b/check/fix/:ruleId","shortPath":"/b/check/fix/:ruleId","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":627,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L627","guards":["authenticate","ws:bidder","perm:compliance_self:run"],"reqPerm":"compliance_self:run","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/check"]},{"method":"GET","path":"/api/v1/b/knowledge","shortPath":"/b/knowledge","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":649,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L649","guards":["authenticate","ws:bidder","perm:knowledge:read"],"reqPerm":"knowledge:read","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/knowledge"]},{"method":"POST","path":"/api/v1/b/knowledge/search","shortPath":"/b/knowledge/search","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":662,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L662","guards":["authenticate","ws:bidder","perm:knowledge:read"],"reqPerm":"knowledge:read","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/knowledge"]},{"method":"POST","path":"/api/v1/b/certs/ocr","shortPath":"/b/certs/ocr","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":687,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L687","guards":["authenticate","ws:bidder","perm:cert:write"],"reqPerm":"cert:write","reqWs":"bidder","reqAdmin":null,"tested":false,"webCallers":["/b/knowledge"]},{"method":"PATCH","path":"/api/v1/b/projects/:id/stage","shortPath":"/b/projects/:id/stage","module":"bidder","file":"apps/server/src/modules/bidder/bidder.routes.ts","line":713,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/bidder/bidder.routes.ts#L713","guards":["authenticate","ws:bidder","perm:project_b:manage"],"reqPerm":"project_b:manage","reqWs":"bidder","reqAdmin":null,"tested":true,"webCallers":["/b/projects"]},{"method":"GET","path":"/api/v1/e/tasks","shortPath":"/e/tasks","module":"expert","file":"apps/server/src/modules/expert/expert.routes.ts","line":15,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/expert/expert.routes.ts#L15","guards":["authenticate","ws:expert","perm:review:read_assigned"],"reqPerm":"review:read_assigned","reqWs":"expert","reqAdmin":null,"tested":false,"webCallers":["/e/tasks"]},{"method":"GET","path":"/api/v1/e/tasks/:id","shortPath":"/e/tasks/:id","module":"expert","file":"apps/server/src/modules/expert/expert.routes.ts","line":48,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/expert/expert.routes.ts#L48","guards":["authenticate","ws:expert","perm:review:read_assigned"],"reqPerm":"review:read_assigned","reqWs":"expert","reqAdmin":null,"tested":true,"webCallers":["/e/tasks/:id/pledge","/e/tasks/:id/review","/e/tasks/:id/opinion"]},{"method":"POST","path":"/api/v1/e/tasks/:id/pledge","shortPath":"/e/tasks/:id/pledge","module":"expert","file":"apps/server/src/modules/expert/expert.routes.ts","line":121,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/expert/expert.routes.ts#L121","guards":["authenticate","ws:expert","perm:review:sign"],"reqPerm":"review:sign","reqWs":"expert","reqAdmin":null,"tested":true,"webCallers":["/e/tasks/:id/pledge"]},{"method":"PUT","path":"/api/v1/e/tasks/:id/scores","shortPath":"/e/tasks/:id/scores","module":"expert","file":"apps/server/src/modules/expert/expert.routes.ts","line":171,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/expert/expert.routes.ts#L171","guards":["authenticate","ws:expert","perm:review:score"],"reqPerm":"review:score","reqWs":"expert","reqAdmin":null,"tested":true,"webCallers":["/e/tasks/:id/review"]},{"method":"POST","path":"/api/v1/e/tasks/:id/opinion","shortPath":"/e/tasks/:id/opinion","module":"expert","file":"apps/server/src/modules/expert/expert.routes.ts","line":239,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/expert/expert.routes.ts#L239","guards":["authenticate","ws:expert","perm:review:score"],"reqPerm":"review:score","reqWs":"expert","reqAdmin":null,"tested":false,"webCallers":["/e/tasks/:id/opinion"]},{"method":"GET","path":"/api/v1/e/tasks/:id/summary","shortPath":"/e/tasks/:id/summary","module":"expert","file":"apps/server/src/modules/expert/expert.routes.ts","line":277,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/expert/expert.routes.ts#L277","guards":["authenticate","ws:expert","perm:review:summarize"],"reqPerm":"review:summarize","reqWs":"expert","reqAdmin":null,"tested":false,"webCallers":["/e/tasks/:id/summary"]},{"method":"POST","path":"/api/v1/e/tasks/:id/summary/sign","shortPath":"/e/tasks/:id/summary/sign","module":"expert","file":"apps/server/src/modules/expert/expert.routes.ts","line":312,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/expert/expert.routes.ts#L312","guards":["authenticate","ws:expert","perm:review:summarize"],"reqPerm":"review:summarize","reqWs":"expert","reqAdmin":null,"tested":false,"webCallers":["/e/tasks/:id/summary"]},{"method":"POST","path":"/api/v1/orgs/ocr-license","shortPath":"/orgs/ocr-license","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":37,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L37","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/apply"]},{"method":"POST","path":"/api/v1/orgs/apply","shortPath":"/orgs/apply","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":52,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L52","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/apply"]},{"method":"GET","path":"/api/v1/org/profile","shortPath":"/org/profile","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":129,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L129","guards":["authenticate"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/profile"]},{"method":"GET","path":"/api/v1/org/members","shortPath":"/org/members","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":152,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L152","guards":["authenticate","perm:org:member_manage"],"reqPerm":"org:member_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/members"]},{"method":"POST","path":"/api/v1/org/members","shortPath":"/org/members","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":197,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L197","guards":["authenticate","perm:org:member_manage"],"reqPerm":"org:member_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/members"]},{"method":"POST","path":"/api/v1/org/members/import","shortPath":"/org/members/import","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":275,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L275","guards":["authenticate","perm:org:member_manage"],"reqPerm":"org:member_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"PATCH","path":"/api/v1/org/members/:id","shortPath":"/org/members/:id","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":341,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L341","guards":["authenticate","perm:org:member_manage"],"reqPerm":"org:member_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/members"]},{"method":"POST","path":"/api/v1/org/members/:id/kick","shortPath":"/org/members/:id/kick","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":390,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L390","guards":["authenticate","perm:org:member_manage"],"reqPerm":"org:member_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/members"]},{"method":"POST","path":"/api/v1/org/members/:id/reset-password","shortPath":"/org/members/:id/reset-password","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":407,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L407","guards":["authenticate","perm:org:member_manage"],"reqPerm":"org:member_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/members"]},{"method":"POST","path":"/api/v1/org/members/:id/handover","shortPath":"/org/members/:id/handover","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":429,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L429","guards":["authenticate","perm:org:member_manage"],"reqPerm":"org:member_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/members"]},{"method":"DELETE","path":"/api/v1/org/members/:id","shortPath":"/org/members/:id","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":456,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L456","guards":["authenticate","perm:org:member_manage"],"reqPerm":"org:member_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/members"]},{"method":"GET","path":"/api/v1/org/security-policy","shortPath":"/org/security-policy","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":485,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L485","guards":["authenticate","perm:org:policy_manage"],"reqPerm":"org:policy_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/security"]},{"method":"PUT","path":"/api/v1/org/security-policy","shortPath":"/org/security-policy","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":501,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L501","guards":["authenticate","perm:org:policy_manage"],"reqPerm":"org:policy_manage","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/security"]},{"method":"GET","path":"/api/v1/org/audit","shortPath":"/org/audit","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":532,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L532","guards":["authenticate","perm:org:audit_read"],"reqPerm":"org:audit_read","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/audit"]},{"method":"POST","path":"/api/v1/org/audit/verify","shortPath":"/org/audit/verify","module":"orgs","file":"apps/server/src/modules/orgs/orgs.routes.ts","line":545,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/modules/orgs/orgs.routes.ts#L545","guards":["authenticate","perm:org:audit_read"],"reqPerm":"org:audit_read","reqWs":null,"reqAdmin":null,"tested":false,"webCallers":["/org/audit"]},{"method":"POST","path":"/api/v1/open/skills/tender-read","shortPath":"/open/skills/tender-read","module":"app","file":"apps/server/src/app.ts","line":62,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/app.ts#L62","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"POST","path":"/api/v1/open/skills/doc-review","shortPath":"/open/skills/doc-review","module":"app","file":"apps/server/src/app.ts","line":81,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/app.ts#L81","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]},{"method":"GET","path":"/healthz","shortPath":"/healthz","module":"app","file":"apps/server/src/app.ts","line":100,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/app.ts#L100","guards":["public"],"reqPerm":null,"reqWs":null,"reqAdmin":null,"tested":false,"webCallers":[]}],"roles":[{"code":"B_ADMIN","label":"企业管理员","domain":"bidder","perms":["radar:read","radar:subscribe","tender_doc:upload","tender_doc:read","tender_doc:analyze","bid:create","bid:edit_assigned","bid:edit_all","bid:submit_review","bid:approve","bid:export","compliance_self:run","knowledge:read","knowledge:write","cert:read","cert:write","project_b:read","project_b:manage","org:member_manage","org:policy_manage","org:audit_read","me:*"]},{"code":"B_MANAGER","label":"投标经理","domain":"bidder","perms":["radar:read","radar:subscribe","tender_doc:upload","tender_doc:read","tender_doc:analyze","bid:create","bid:edit_assigned","bid:edit_all","bid:submit_review","bid:export","compliance_self:run","knowledge:read","knowledge:write","cert:read","cert:write","project_b:read","project_b:manage","me:*"]},{"code":"B_WRITER","label":"标书编写员","domain":"bidder","perms":["radar:read","tender_doc:read","tender_doc:analyze","bid:edit_assigned","bid:submit_review","compliance_self:run","knowledge:read","cert:read","project_b:read","me:*"]},{"code":"B_REVIEWER","label":"内审签章人","domain":"bidder","perms":["radar:read","tender_doc:read","tender_doc:analyze","bid:approve","bid:export","compliance_self:run","knowledge:read","cert:read","project_b:read","me:*"]},{"code":"B_VIEWER","label":"只读成员","domain":"bidder","perms":["radar:read","tender_doc:read","knowledge:read","cert:read","project_b:read","me:*"]},{"code":"A_ADMIN","label":"机构管理员","domain":"agency","perms":["agency_project:create","agency_project:manage","agency_doc:review","agency_doc:generate","clarify:manage","opening:record","collusion:analyze","report:generate","archive:read","org:member_manage","org:policy_manage","org:audit_read","me:*"]},{"code":"A_PM","label":"代理项目经理","domain":"agency","perms":["agency_project:create","agency_project:manage","agency_doc:review","agency_doc:generate","clarify:manage","opening:record","collusion:analyze","report:generate","archive:read","me:*"]},{"code":"A_ASSIST","label":"项目助理","domain":"agency","perms":["agency_doc:review","agency_doc:generate","clarify:manage","opening:record","archive:read","me:*"]},{"code":"A_ARCHIVIST","label":"档案员","domain":"agency","perms":["archive:read","me:*"]},{"code":"E_EXPERT","label":"评标专家","domain":"expert","perms":["review:read_assigned","review:score","review:sign","me:*"]},{"code":"E_LEADER","label":"评标组长","domain":"expert","perms":["review:read_assigned","review:score","review:sign","review:summarize","me:*"]},{"code":"P_SUPER","label":"平台超级管理员","domain":"admin","perms":["ops:org_approve","ops:expert_approve","ops:demo","me:*"]},{"code":"SYS_ADMIN","label":"系统管理员","domain":"admin","perms":["ops:org_approve","ops:expert_approve","me:*"]},{"code":"SEC_ADMIN","label":"安全保密员","domain":"admin","perms":["ops:security_manage","me:*"]},{"code":"AUD_ADMIN","label":"安全审计员","domain":"admin","perms":["ops:audit_global","me:*"]},{"code":"ROOT_QA","label":"灰盒测试总管","domain":"qa","perms":["qa:inspect","ops:demo","me:*"]}],"permList":[{"key":"RADAR_READ","code":"radar:read","group":"radar"},{"key":"RADAR_SUBSCRIBE","code":"radar:subscribe","group":"radar"},{"key":"TENDER_DOC_UPLOAD","code":"tender_doc:upload","group":"tender_doc"},{"key":"TENDER_DOC_READ","code":"tender_doc:read","group":"tender_doc"},{"key":"TENDER_DOC_ANALYZE","code":"tender_doc:analyze","group":"tender_doc"},{"key":"BID_CREATE","code":"bid:create","group":"bid"},{"key":"BID_EDIT_ASSIGNED","code":"bid:edit_assigned","group":"bid"},{"key":"BID_EDIT_ALL","code":"bid:edit_all","group":"bid"},{"key":"BID_SUBMIT_REVIEW","code":"bid:submit_review","group":"bid"},{"key":"BID_APPROVE","code":"bid:approve","group":"bid"},{"key":"BID_EXPORT","code":"bid:export","group":"bid"},{"key":"COMPLIANCE_SELF_RUN","code":"compliance_self:run","group":"compliance_self"},{"key":"KNOWLEDGE_READ","code":"knowledge:read","group":"knowledge"},{"key":"KNOWLEDGE_WRITE","code":"knowledge:write","group":"knowledge"},{"key":"CERT_READ","code":"cert:read","group":"cert"},{"key":"CERT_WRITE","code":"cert:write","group":"cert"},{"key":"PROJECT_B_READ","code":"project_b:read","group":"project_b"},{"key":"PROJECT_B_MANAGE","code":"project_b:manage","group":"project_b"},{"key":"AGENCY_PROJECT_CREATE","code":"agency_project:create","group":"agency_project"},{"key":"AGENCY_PROJECT_MANAGE","code":"agency_project:manage","group":"agency_project"},{"key":"AGENCY_DOC_REVIEW","code":"agency_doc:review","group":"agency_doc"},{"key":"AGENCY_DOC_GENERATE","code":"agency_doc:generate","group":"agency_doc"},{"key":"CLARIFY_MANAGE","code":"clarify:manage","group":"clarify"},{"key":"OPENING_RECORD","code":"opening:record","group":"opening"},{"key":"COLLUSION_ANALYZE","code":"collusion:analyze","group":"collusion"},{"key":"REPORT_GENERATE","code":"report:generate","group":"report"},{"key":"ARCHIVE_READ","code":"archive:read","group":"archive"},{"key":"REVIEW_READ_ASSIGNED","code":"review:read_assigned","group":"review"},{"key":"REVIEW_SCORE","code":"review:score","group":"review"},{"key":"REVIEW_SIGN","code":"review:sign","group":"review"},{"key":"REVIEW_SUMMARIZE","code":"review:summarize","group":"review"},{"key":"ORG_MEMBER_MANAGE","code":"org:member_manage","group":"org"},{"key":"ORG_POLICY_MANAGE","code":"org:policy_manage","group":"org"},{"key":"ORG_AUDIT_READ","code":"org:audit_read","group":"org"},{"key":"ME_ALL","code":"me:*","group":"me"},{"key":"OPS_ORG_APPROVE","code":"ops:org_approve","group":"ops"},{"key":"OPS_EXPERT_APPROVE","code":"ops:expert_approve","group":"ops"},{"key":"OPS_SECURITY_MANAGE","code":"ops:security_manage","group":"ops"},{"key":"OPS_AUDIT_GLOBAL","code":"ops:audit_global","group":"ops"},{"key":"OPS_DEMO","code":"ops:demo","group":"ops"},{"key":"QA_INSPECT","code":"qa:inspect","group":"qa"}],"errors":[{"code":"VALIDATION_FAILED","http":400,"message":"输入参数校验失败","layer":"传参字段/契约层"},{"code":"AUTH_REQUIRED","http":401,"message":"请先登录系统","layer":"身份认证/令牌层"},{"code":"AUTH_INVALID_CREDENTIALS","http":401,"message":"账号或密码错误","layer":"身份认证/令牌层"},{"code":"AUTH_TOKEN_EXPIRED","http":401,"message":"访问令牌已过期","layer":"身份认证/令牌层"},{"code":"AUTH_PERM_CHANGED","http":401,"message":"您的权限已变更，请重新登录","layer":"身份认证/令牌层"},{"code":"AUTH_2FA_REQUIRED","http":401,"message":"请完成二次验证","layer":"身份认证/令牌层"},{"code":"REPLAY_DETECTED","http":401,"message":"安全凭证已失效或重复提交，请重试","layer":"身份认证/令牌层"},{"code":"FORBIDDEN","http":403,"message":"无权查阅","layer":"权限/空间隔离层"},{"code":"WS_MISMATCH","http":403,"message":"当前空间无此功能，请切换空间","layer":"权限/空间隔离层"},{"code":"REVIEW_WINDOW_CLOSED","http":403,"message":"评审时间窗未开放或已结束","layer":"权限/空间隔离层"},{"code":"PLEDGE_REQUIRED","http":403,"message":"请先签署回避声明与保密承诺","layer":"权限/空间隔离层"},{"code":"NOT_FOUND","http":404,"message":"目标资源不存在","layer":"资源/查询层"},{"code":"CONFLICT_PHONE_EXISTS","http":409,"message":"该手机号已注册，请直接登录","layer":"业务冲突/状态机层"},{"code":"CONFLICT_EXPERT_INTEREST","http":409,"message":"该专家与投标人存在关联，应当回避","layer":"业务冲突/状态机层"},{"code":"CONFLICT_USCC_EXISTS","http":409,"message":"该统一社会信用代码已开通企业账户","layer":"业务冲突/状态机层"},{"code":"INVALID_STAGE_TRANSITION","http":409,"message":"不允许跳过前置流程变更阶段","layer":"业务冲突/状态机层"},{"code":"ACCOUNT_LOCKED","http":423,"message":"账户已临时锁定，请 15 分钟后再试","layer":"锁/时间锁安全层"},{"code":"TIMELOCK_NOT_REACHED","http":423,"message":"未到开标时间，封标内容不可解密","layer":"锁/时间锁安全层"},{"code":"RATE_LIMITED","http":429,"message":"操作过于频繁，请稍后再试","layer":"限流防护层"},{"code":"AI_UPSTREAM_ERROR","http":502,"message":"AI 服务暂时不可用，已切换离线示例结果","layer":"上游/AI服务层"}],"schemas":[{"name":"loginSchema","line":4},{"name":"registerSchema","line":22},{"name":"orgApplySchema","line":34},{"name":"memberCreateSchema","line":44},{"name":"orgSecurityPolicySchema","line":53},{"name":"reviewScoreSchema","line":66},{"name":"bidStageUpdateSchema","line":84}],"bidStages":["evaluating","writing","compliance","opening","archived"],"bidTransitions":{"evaluating":["writing"],"writing":["evaluating","compliance"],"compliance":["writing","opening"],"opening":["archived"],"archived":[]},"dbInfo":{"prismaModels":["User","Org","OrgMember","Session","AuditLog","ExpertProfile","Project","BidProject","BidSection","TenderDocument","DocChunk","ReviewAssignment","ReviewScore","AiCallLog"],"prismaEnums":["WorkspaceType","OrgType","OrgStatus","UserStatus","MemberStatus"],"sqliteInfo":{"exists":true,"path":"apps/server/storage/kaido.db","tables":["app_snapshot","audit_logs"],"snapshotUpdatedAt":"2026-12-28T19:10:57.411Z","snapshotBytes":44044,"stateKeys":[{"key":"users","count":14,"type":"array"},{"key":"orgs","count":3,"type":"array"},{"key":"members","count":12,"type":"array"},{"key":"sessions","count":0,"type":"array"},{"key":"radarNotices","count":6,"type":"array"},{"key":"radarKeywords","count":1,"type":"object"},{"key":"tenderDocs","count":1,"type":"array"},{"key":"bidProjects","count":1,"type":"array"},{"key":"certs","count":4,"type":"array"},{"key":"knowledgeChunks","count":4,"type":"array"},{"key":"agencyProjects","count":1,"type":"array"},{"key":"reviewAssignments","count":3,"type":"array"},{"key":"aiCallLogs","count":2,"type":"array"},{"key":"notifications","count":3,"type":"array"},{"key":"kekVersion","count":1,"type":"number"},{"key":"blockedIps","count":1,"type":"array"}],"auditCount":3,"recentAudits":[{"seq":3,"action":"agency.doc_review.run","actor_ws":"agency","target_id":"prj_001","is_qa_actor":0,"created_at":"2026-12-28T19:10:57.412Z"},{"seq":2,"action":"ai.bid_section.generate","actor_ws":"bidder","target_id":"sec_2","is_qa_actor":0,"created_at":"2026-12-28T19:10:57.412Z"},{"seq":1,"action":"org.bootstrap","actor_ws":"bidder","target_id":"org_hxzl","is_qa_actor":0,"created_at":"2026-12-28T19:10:57.411Z"}]}},"tests":[{"file":"packages/shared/src/shared.test.ts","cases":[{"name":"validates GB 32100-2015 USCC check digits accurately","line":14,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/packages/shared/src/shared.test.ts#L14"},{"name":"evaluates password complexity and weak patterns","line":20,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/packages/shared/src/shared.test.ts#L20"},{"name":"validates dial codes and phone numbers","line":27,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/packages/shared/src/shared.test.ts#L27"},{"name":"enforces RBAC role-permission isolation","line":38,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/packages/shared/src/shared.test.ts#L38"},{"name":"enforces valid bid stage transitions without skipping steps","line":49,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/packages/shared/src/shared.test.ts#L49"}]},{"file":"apps/server/src/server.test.ts","cases":[{"name":"performs AES-256-GCM & SM4-GCM envelope roundtrips","line":19,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/server.test.ts#L19"},{"name":"enforces HKDF time-lock 423 before opening and decrypts after","line":34,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/server.test.ts#L34"},{"name":"masks 6 sensitive categories and losslessly unmasks","line":42,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/server.test.ts#L42"},{"name":"detects SM3 audit chain tampering accurately","line":52,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/server.test.ts#L52"},{"name":"enforces RSA-OAEP encrypted login, anti-replay, tri-party isolation, conflict 409 and anti-anchoring","line":64,"fileUrl":"file:///Users/beihaidao0814/Documents/招标系统比赛/招标系统源文件/apps/server/src/server.test.ts#L64"}]}]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById('overview-data').textContent);
+let currentTab = 'arch';
+let searchQ = '';
+let routeDomain = 'all';
+let apiModule = 'all';
+let apiMethod = 'all';
+let apiFilter = 'all';
+let selectedRole = null;
+let selectedPerm = null;
+let selectedStage = 'evaluating';
+let wizardStep = 0;
+
+const STAGE_LABELS = {
+  evaluating: '评估中',
+  writing: '编标中',
+  compliance: '标前体检',
+  opening: '开标 / 封标',
+  archived: '已归档',
+};
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + tab));
+  renderCurrent();
+}
+
+function jumpToPerm(permCode) {
+  selectedPerm = permCode;
+  selectedRole = null;
+  switchTab('rbac');
+}
+
+function jumpToApiFilter(query) {
+  document.getElementById('global-search').value = query;
+  searchQ = query.trim().toLowerCase();
+  apiModule = 'all';
+  apiMethod = 'all';
+  apiFilter = 'all';
+  switchTab('apis');
+}
+
+function renderMetaAndKpis() {
+  const dt = new Date(DATA.generatedAt).toLocaleString('zh-CN', { hour12: false });
+  document.getElementById('gen-meta').textContent = `生成时间 ${dt} · 源码真值扫描（零手工维护）`;
+  const s = DATA.stats;
+  const kpis = [
+    { num: s.webRoutes, lbl: '前端业务路由', hint: '点击查看页面→接口映射', tab: 'routes' },
+    { num: s.endpoints, lbl: '后端 API 接口', hint: `${s.testedEndpoints} 个已有自动化测试`, tab: 'apis' },
+    { num: `${s.roles} × ${s.perms}`, lbl: '角色 × 权限点', hint: '可点击高亮交叉权限', tab: 'rbac' },
+    { num: s.errorCodes, lbl: '统一错误码', hint: `含 ${DATA.bidStages.length} 个标书状态阶段`, tab: 'states' },
+    { num: `${s.sqliteTables} / ${s.prismaModels}`, lbl: '运行表 / Prisma模型', hint: '双轨存储差异提醒', tab: 'qa', warn: true },
+    { num: s.testCases, lbl: 'Vitest 测试用例', hint: `审计链现有 ${DATA.dbInfo.sqliteInfo.auditCount} 条`, tab: 'qa' },
+  ];
+  document.getElementById('kpi-grid').innerHTML = kpis.map((k) => `
+    <div class="kpi ${k.warn ? 'warn' : ''}" onclick="switchTab('${k.tab}')">
+      <div class="num">${esc(k.num)}</div>
+      <div class="lbl">${esc(k.lbl)}</div>
+      <div class="hint">${esc(k.hint)}</div>
+    </div>
+  `).join('');
+}
+
+function renderArch() {
+  const modCounts = {};
+  DATA.endpoints.forEach((e) => { modCounts[e.module] = (modCounts[e.module] || 0) + 1; });
+  const domCounts = {};
+  DATA.webRoutes.forEach((r) => { domCounts[r.domain] = (domCounts[r.domain] || 0) + 1; });
+
+  const q = searchQ;
+  const anchors = DATA.anchors.filter((a) => !q || (a.label + a.path + a.desc).toLowerCase().includes(q));
+
+  document.getElementById('tab-arch').innerHTML = `
+    <div class="panel">
+      <h2>
+        <span>三层 Monorepo 调用链（点击任意模块直接跳转筛选）</span>
+        <span class="badge b-ok">本次已修复：暗标 realName 泄露 & 状态机跳转校验</span>
+      </h2>
+      <div class="arch-grid">
+        <div class="arch-col">
+          <div class="arch-col-title">前端 @kaido/web (:5173)</div>
+          <div class="arch-node" onclick="routeDomain='bidder';switchTab('routes')"><strong>投标工作台 /b/*</strong><span>${domCounts.bidder || 0} 页 · 商机/解读/编标/体检</span></div>
+          <div class="arch-node" onclick="routeDomain='agency';switchTab('routes')"><strong>招采工作台 /a/*</strong><span>${domCounts.agency || 0} 页 · 审查/澄清/清标/专家</span></div>
+          <div class="arch-node" onclick="routeDomain='expert';switchTab('routes')"><strong>评审工作台 /e/*</strong><span>${domCounts.expert || 0} 页 · 回避签署/暗标打分</span></div>
+          <div class="arch-node" onclick="routeDomain='org';switchTab('routes')"><strong>企业与三员 /org/* /admin</strong><span>${(domCounts.org || 0) + (domCounts.admin || 0)} 页 · 成员/策略/审计</span></div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-col">
+          <div class="arch-col-title">共享契约 @kaido/shared</div>
+          <div class="arch-node" onclick="switchTab('rbac')"><strong>permissions.ts</strong><span>${DATA.stats.roles} 角色 / ${DATA.stats.perms} 权限</span></div>
+          <div class="arch-node" onclick="switchTab('states')"><strong>schemas/index.ts</strong><span>${DATA.stats.schemas} Schema + 状态转移表</span></div>
+          <div class="arch-node" onclick="switchTab('states')"><strong>errors.ts</strong><span>${DATA.stats.errorCodes} 个统一错误码</span></div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-col">
+          <div class="arch-col-title">后端 @kaido/server (:8787)</div>
+          <div class="arch-node" onclick="apiModule='auth';switchTab('apis')"><strong>auth.routes.ts</strong><span>${modCounts.auth || 0} 接口 · RSA登录/2FA/会话</span></div>
+          <div class="arch-node" onclick="apiModule='bidder';switchTab('apis')"><strong>bidder.routes.ts</strong><span>${modCounts.bidder || 0} 接口 · 编标/封标/体检</span></div>
+          <div class="arch-node" onclick="apiModule='agency';switchTab('apis')"><strong>agency.routes.ts</strong><span>${modCounts.agency || 0} 接口 · 招标/清标/回避</span></div>
+          <div class="arch-node" onclick="apiModule='expert';switchTab('apis')"><strong>expert.routes.ts</strong><span>${modCounts.expert || 0} 接口 · 承诺书/防锚定/暗标</span></div>
+          <div class="arch-node" onclick="apiModule='orgs';switchTab('apis')"><strong>orgs(${modCounts.orgs||0}) / admin(${modCounts.admin||0})</strong><span>企业治理、三员分立、QA探针</span></div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-col">
+          <div class="arch-col-title">持久化与外部服务</div>
+          <div class="arch-node" onclick="switchTab('qa')"><strong>SQLite kaido.db</strong><span>实际运行：app_snapshot + audit_logs</span></div>
+          <div class="arch-node" onclick="switchTab('qa')"><strong>Qwen AI 网关</strong><span>6类脱敏 + auto fallback</span></div>
+          <div class="arch-node" onclick="switchTab('qa')"><strong>Prisma PostgreSQL</strong><span>规划模型：${DATA.stats.prismaModels} 张表（未直连）</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>日常只需盯住的 ${anchors.length} 个关键锚点文件（点击直达源码）</h2>
+      <div class="anchor-grid">
+        ${anchors.map((a) => `
+          <div class="anchor-card">
+            <strong>${esc(a.label)}</strong>
+            <a class="mono" href="${esc(a.fileUrl)}">${esc(a.path)}</a>
+            <small>${esc(a.desc)}</small>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderRoutes() {
+  const domains = [
+    ['all', '全部'],
+    ['bidder', '投标端 /b'],
+    ['agency', '招采端 /a'],
+    ['expert', '评审端 /e'],
+    ['org', '企业管理 /org'],
+    ['admin', '三员 /admin'],
+    ['auth', '登录/公共'],
+  ];
+  const filtered = DATA.webRoutes.filter((r) => {
+    if (routeDomain !== 'all' && r.domain !== routeDomain) return false;
+    if (!searchQ) return true;
+    return [r.path, r.label, r.component, r.perm || '', r.file, ...r.apis].join(' ').toLowerCase().includes(searchQ);
+  });
+
+  document.getElementById('tab-routes').innerHTML = `
+    <div class="panel">
+      <h2><span>前端页面 → 守卫 → 调用接口映射（${filtered.length} / ${DATA.webRoutes.length}）</span></h2>
+      <div class="filter-bar">
+        ${domains.map(([k, l]) => `<button class="chip ${routeDomain === k ? 'active' : ''}" onclick="routeDomain='${k}';renderRoutes()">${l}</button>`).join('')}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>路由路径</th><th>菜单 / 名称</th><th>空间与权限守卫</th><th>调用的后端接口（可点击查定义）</th><th>源码位置</th></tr></thead>
+          <tbody>
+            ${filtered.map((r) => `
+              <tr>
+                <td><code style="font-weight:700">${esc(r.path)}</code></td>
+                <td>${esc(r.label)}<div class="mono" style="color:var(--muted);font-size:11px">${esc(r.component)}</div></td>
+                <td>
+                  ${r.ws ? `<span class="badge b-ws">ws:${esc(r.ws)}</span>` : ''}
+                  ${r.adminOnly ? `<span class="badge b-err">三员管理员</span>` : ''}
+                  ${r.perm ? `<span class="badge b-perm" onclick="jumpToPerm('${esc(r.perm)}')">${esc(r.perm)}</span>` : (r.auth ? '<span class="badge b-muted">仅需登录</span>' : '<span class="badge b-ok">公开页</span>')}
+                </td>
+                <td>
+                  ${r.apis.length ? r.apis.map((a) => `<a class="badge b-GET" href="javascript:void(0)" onclick="jumpToApiFilter('${esc(a.replace(/:param/g, ''))}')">${esc(a)}</a>`).join('') : '<span style="color:var(--muted);font-size:12px">静态页或通过子组件调用</span>'}
+                </td>
+                <td><a class="mono" href="${esc(r.fileUrl)}">${esc(r.file)}:${r.line}</a></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderApis() {
+  const modules = ['all', 'auth', 'orgs', 'admin', 'bidder', 'agency', 'expert', 'app'];
+  const methods = ['all', 'GET', 'POST', 'PATCH', 'PUT', 'DELETE'];
+  const filtered = DATA.endpoints.filter((e) => {
+    if (apiModule !== 'all' && e.module !== apiModule) return false;
+    if (apiMethod !== 'all' && e.method !== apiMethod) return false;
+    if (apiFilter === 'tested' && !e.tested) return false;
+    if (apiFilter === 'untested' && e.tested) return false;
+    if (apiFilter === 'unused' && e.webCallers.length > 0) return false;
+    if (!searchQ) return true;
+    return [e.method, e.path, e.module, e.reqPerm || '', e.reqWs || '', e.guards.join(' '), e.webCallers.join(' ')].join(' ').toLowerCase().includes(searchQ);
+  });
+
+  document.getElementById('tab-apis').innerHTML = `
+    <div class="panel">
+      <h2><span>后端 API 接口索引（${filtered.length} / ${DATA.endpoints.length}）</span></h2>
+      <div class="filter-bar">
+        <span style="font-size:12px;color:var(--muted)">模块:</span>
+        ${modules.map((m) => `<button class="chip ${apiModule === m ? 'active' : ''}" onclick="apiModule='${m}';renderApis()">${m === 'all' ? '全部' : m}</button>`).join('')}
+      </div>
+      <div class="filter-bar">
+        <span style="font-size:12px;color:var(--muted)">方法:</span>
+        ${methods.map((m) => `<button class="chip ${apiMethod === m ? 'active' : ''}" onclick="apiMethod='${m}';renderApis()">${m === 'all' ? '全部' : m}</button>`).join('')}
+        <span style="font-size:12px;color:var(--muted);margin-left:8px">状态:</span>
+        <button class="chip ${apiFilter === 'all' ? 'active' : ''}" onclick="apiFilter='all';renderApis()">全部</button>
+        <button class="chip ${apiFilter === 'tested' ? 'active' : ''}" onclick="apiFilter='tested';renderApis()">有测试</button>
+        <button class="chip ${apiFilter === 'untested' ? 'active' : ''}" onclick="apiFilter='untested';renderApis()">待补测试</button>
+        <button class="chip ${apiFilter === 'unused' ? 'active' : ''}" onclick="apiFilter='unused';renderApis()">无前端直调</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>方法</th><th>接口路径</th><th>守卫与权限</th><th>前端调用页</th><th>测试</th><th>源码位置</th></tr></thead>
+          <tbody>
+            ${filtered.map((e) => `
+              <tr>
+                <td><span class="badge b-${e.method}">${e.method}</span></td>
+                <td><code style="font-weight:700">${esc(e.path)}</code><div style="font-size:11px;color:var(--muted)">模块：${esc(e.module)}</div></td>
+                <td>
+                  ${e.guards.map((g) => {
+                    if (g.startsWith('perm:')) return `<span class="badge b-perm" onclick="jumpToPerm('${esc(g.slice(5))}')">${esc(g)}</span>`;
+                    if (g.startsWith('ws:')) return `<span class="badge b-ws">${esc(g)}</span>`;
+                    if (g === 'public') return `<span class="badge b-ok">public</span>`;
+                    return `<span class="badge b-muted">${esc(g)}</span>`;
+                  }).join('')}
+                </td>
+                <td>${e.webCallers.length ? e.webCallers.map((w) => `<span class="badge b-muted">${esc(w)}</span>`).join('') : '<span style="color:var(--muted);font-size:12px">未在页面组件直连</span>'}</td>
+                <td>${e.tested ? '<span class="badge b-ok">已测</span>' : '<span class="badge b-warn">未测</span>'}</td>
+                <td><a class="mono" href="${esc(e.fileUrl)}">${esc(e.file)}:${e.line}</a></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderRbac() {
+  const perms = DATA.permList.filter((p) => !searchQ || (p.code + p.key + p.group).toLowerCase().includes(searchQ));
+  const detailHtml = selectedPerm ? (() => {
+    const allowedRoles = DATA.roles.filter((r) => r.perms.includes(selectedPerm));
+    const usingApis = DATA.endpoints.filter((e) => e.reqPerm === selectedPerm);
+    const usingRoutes = DATA.webRoutes.filter((r) => r.perm === selectedPerm);
+    return `<div class="alert-box ok">
+      <strong>已选中权限 <code>${esc(selectedPerm)}</code></strong>（<a href="javascript:void(0)" onclick="selectedPerm=null;renderRbac()">清除</a>）<br/>
+      拥有该权限的角色：${allowedRoles.map((r) => `<span class="badge b-ok">${esc(r.code)} ${esc(r.label)}</span>`).join('') || '无'}<br/>
+      关联页面：${usingRoutes.map((r) => `<span class="badge b-ws">${esc(r.path)}</span>`).join('') || '无'} ·
+      关联接口：${usingApis.map((a) => `<span class="badge b-${a.method}">${a.method} ${esc(a.shortPath)}</span>`).join('') || '无'}
+    </div>`;
+  })() : selectedRole ? (() => {
+    const r = DATA.roles.find((x) => x.code === selectedRole);
+    return r ? `<div class="alert-box ok">
+      <strong>已选中角色 <code>${esc(r.code)}</code>（${esc(r.label)}）</strong>（<a href="javascript:void(0)" onclick="selectedRole=null;renderRbac()">清除</a>）
+      共拥有 <strong>${r.perms.length}</strong> 项权限。
+    </div>` : '';
+  })() : '<div class="alert-box">点击任意 <strong>角色表头</strong> 或 <strong>权限行</strong>，即可高亮它的全部权限边界及关联的页面/接口。</div>';
+
+  document.getElementById('tab-rbac').innerHTML = `
+    <div class="panel">
+      <h2><span>RBAC 角色权限矩阵（${DATA.roles.length} 角色 × ${perms.length} 权限）</span></h2>
+      ${detailHtml}
+      <div class="table-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th style="text-align:left;position:sticky;left:0;z-index:2;min-width:190px">权限代码</th>
+              ${DATA.roles.map((r) => `<th class="role-head ${selectedRole === r.code ? 'hl' : ''}" onclick="selectedRole=selectedRole==='${r.code}'?null:'${r.code}';selectedPerm=null;renderRbac()" title="${esc(r.code)} ${esc(r.label)}">${esc(r.code)} ${esc(r.label)}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${perms.map((p) => `
+              <tr class="${selectedPerm === p.code ? 'hl' : ''}">
+                <td class="perm-cell" style="cursor:pointer" onclick="selectedPerm=selectedPerm==='${p.code}'?null:'${p.code}';selectedRole=null;renderRbac()">
+                  <span class="badge b-muted">${esc(p.group)}</span> <code>${esc(p.code)}</code>
+                </td>
+                ${DATA.roles.map((r) => {
+                  const has = r.perms.includes(p.code);
+                  return `<td style="${selectedRole === r.code && has ? 'background:var(--ok-soft)' : ''}">${has ? '<span class="dot-yes">●</span>' : '<span class="dot-no">·</span>'}</td>`;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderStates() {
+  const allowedNext = DATA.bidTransitions[selectedStage] || [];
+  const filteredErrors = DATA.errors.filter((e) => !searchQ || (e.code + e.message + e.layer + e.http).toLowerCase().includes(searchQ));
+  document.getElementById('tab-states').innerHTML = `
+    <div class="panel">
+      <h2>
+        <span>投标标书状态机（bid.stage · 点击任意阶段看允许的下一步）</span>
+        <span class="badge b-ok">前后端已收口至 @kaido/shared</span>
+      </h2>
+      <div class="stage-flow">
+        ${DATA.bidStages.map((st, idx) => {
+          const cls = st === selectedStage ? 'selected' : allowedNext.includes(st) ? 'allowed' : 'blocked';
+          return `
+            ${idx > 0 ? '<span style="color:var(--muted)">→</span>' : ''}
+            <div class="stage-node ${cls}" onclick="selectedStage='${st}';renderStates()">
+              <code>${esc(st)}</code>
+              <small>${esc(STAGE_LABELS[st] || st)}</small>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="alert-box ok">
+        当前选中 <code>${esc(selectedStage)}</code>（${esc(STAGE_LABELS[selectedStage] || '')}）：
+        ${allowedNext.length
+          ? '允许流转至 ' + allowedNext.map((n) => `<span class="badge b-ok">${esc(n)} (${esc(STAGE_LABELS[n] || '')})</span>`).join('')
+          : '终态，不允许再修改。'}
+        · 其余跨阶段跳转会被后端拒绝并返回 <code>409 INVALID_STAGE_TRANSITION</code>。
+      </div>
+      <div class="two-col" style="margin-top:14px">
+        <div class="anchor-card">
+          <strong>标书章节状态（section.status）</strong>
+          <small><code>todo</code> → <code>writing</code> → <code>done</code> → <code>in_review</code> → <code>approved</code>（驳回回到 <code>writing</code>）</small>
+        </div>
+        <div class="anchor-card">
+          <strong>专家评审状态（task.status）</strong>
+          <small><code>PENDING</code>（待签承诺书）→ <code>SIGNED</code>（暗标评审，已剥离 <code>realName</code>）→ <code>SUBMITTED</code>（组长汇总签署）</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span>统一错误码速查表（${filteredErrors.length} / ${DATA.errors.length}）</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>HTTP</th><th>错误码</th><th>默认提示文案</th><th>所属故障层</th></tr></thead>
+          <tbody>
+            ${filteredErrors.map((e) => `
+              <tr>
+                <td><span class="badge ${e.http >= 500 ? 'b-err' : e.http >= 400 ? 'b-warn' : 'b-ok'}">${e.http}</span></td>
+                <td><code>${esc(e.code)}</code></td>
+                <td>${esc(e.message)}</td>
+                <td>${esc(e.layer)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+const WIZARD_STEPS = [
+  {
+    q: '1. 打开浏览器 F12 → Console，有没有红色 JS 报错？',
+    yes: '故障在【① 前端渲染/逻辑层】：直接把红色报错堆栈和页面路径发给 AI 修复。',
+    no: null,
+  },
+  {
+    q: '2. 切到 F12 → Network，过滤输入 api/v1，点击按钮后有发出请求吗？',
+    yes: null,
+    no: '故障在【② 前端事件或守卫层】：检查按钮事件、表单校验，或被 RequirePerm/RequireWs 拦住了。',
+  },
+  {
+    q: '3. 请求状态码是 400 / 422 吗？',
+    yes: '故障在【③ 前后端传参契约层】：对比 Network Payload 和 packages/shared/src/schemas/index.ts 字段。',
+    no: null,
+  },
+  {
+    q: '4. 请求状态码是 401 / 403 / 409 / 423 吗？',
+    yes: '故障在【④ 权限或业务规则拦截层】：看 Response.code（去「状态机与错误码」Tab 查含义）。',
+    no: null,
+  },
+  {
+    q: '5. 返回 200 但页面数据不对，或者返回 500？',
+    yes: '若 500：把 Response Headers 的 X-Request-Id 发给 AI 查后端路由与 store.ts。若 200 但数据不对：先看 Response JSON 对不对（对=前端读错字段；不对=后端查询或 AI 走了 fallback）。',
+    no: '回到上一步核对 Network 状态码，并硬刷新页面（F5）验证是否真落盘。',
+  },
+];
+
+function renderQa() {
+  const sq = DATA.dbInfo.sqliteInfo;
+  const prompts = [
+    {
+      title: '模板 A · 改功能前评估影响范围（先别改代码）',
+      body: '我想修改【功能名/需求描述】。先不要改代码，请给我一张影响范围卡片：\n1. 需要改 @kaido/shared 的哪些类型/权限/Schema？\n2. 会影响后端哪些 *.routes.ts、状态字段和 store.ts 结构？\n3. 会影响前端 router.tsx 里的哪些页面与角色？\n4. 需要同步补哪些 server.test.ts 断言与 docs/ 文档？\n等我确认后再动手。',
+    },
+    {
+      title: '模板 B · 报 Bug 精准定位（替代“页面坏了”）',
+      body: '页面【路径】操作【动作】后异常：\n- 接口：【方法 /api/v1/...】（状态码 ___，X-Request-Id：___）\n- Payload 关键字段：___\n- Response：{ code: ___, message: ___ }\n- Console 报错：有 / 无\n请先用 3 句话定位根因层，再修复并补测试断言。',
+    },
+    {
+      title: '模板 C · 防假数据与防文档漂移验收',
+      body: '修改完成后请汇报真实证据：\n1. 运行 npm run typecheck && npm test && npm run overview 并贴出结果；\n2. 说明数据写入了哪张表或哪个 store.state 字段，是否存在 fallback/mock；\n3. 列出我只需在浏览器点哪 2～3 步即可肉眼确认。',
+    },
+  ];
+
+  const stepObj = WIZARD_STEPS[wizardStep];
+  const dbKeysHtml = sq.stateKeys.map((k) => `<span class="badge b-muted">${esc(k.key)}: ${k.count}</span>`).join('');
+
+  document.getElementById('tab-qa').innerHTML = `
+    <div class="two-col">
+      <div class="panel">
+        <h2><span>双轨数据库实况（真假落库一眼看清）</span></h2>
+        <div class="alert-box">
+          <strong>当前实际运行数据库：SQLite</strong>（<code>${esc(sq.path)}</code>）<br/>
+          仅有 <strong>${sq.tables.length} 张表</strong>：<code>${sq.tables.join('</code>, <code>') || '无'}</code>。<br/>
+          <code>app_snapshot</code> 大小：${Math.round((sq.snapshotBytes || 0) / 1024)} KB · 最近写入：${sq.snapshotUpdatedAt ? new Date(sq.snapshotUpdatedAt).toLocaleString('zh-CN', { hour12: false }) : '未知'} · SM3 审计日志：<strong>${sq.auditCount}</strong> 条。
+        </div>
+        <h3>store.state 内存/快照字段计数</h3>
+        <div style="margin-bottom:12px">${dbKeysHtml || '<span style="color:var(--muted)">暂未生成快照</span>'}</div>
+        <h3>规划中的 PostgreSQL Prisma 模型（${DATA.dbInfo.prismaModels.length} 个，当前未直连）</h3>
+        <div>${DATA.dbInfo.prismaModels.map((m) => `<span class="badge b-ws">${esc(m)}</span>`).join('')}</div>
+      </div>
+
+      <div class="panel">
+        <h2><span>5 步故障定位互动向导</span></h2>
+        <div class="anchor-card" style="padding:14px">
+          <strong style="font-size:14px">${esc(stepObj.q)}</strong>
+          <div style="margin-top:12px">
+            <button class="wizard-btn yes" onclick="wizardAnswer('yes')">是</button>
+            <button class="wizard-btn no" onclick="wizardAnswer('no')">否</button>
+            <button class="wizard-btn" onclick="wizardStep=0;document.getElementById('wiz-result').textContent='';renderQa()">重置</button>
+          </div>
+          <div id="wiz-result" style="margin-top:12px;font-weight:600;color:var(--accent)"></div>
+        </div>
+        <h3 style="margin-top:16px">灰盒核验与真假 AI 判别</h3>
+        <ul style="margin:6px 0 0;padding-left:18px;font-size:13px">
+          <li>登录 <code>ROOT00 / root / Root@2026#qa</code> 打开顶栏灰盒抽屉，直接看 <code>Qwen=LIVE</code> 还是 <code>AUTO_FALLBACK</code>、<code>SM3=OK</code> 还是 <code>BROKEN</code>。</li>
+          <li>任何增删改操作后按 <code>F5</code> 硬刷新验证是否真落盘，并重新跑 <code>npm run overview</code> 确认审计条数和快照时间变化。</li>
+          <li>终端一键验证：<code>npm run typecheck && npm test</code>（共 ${DATA.stats.testCases} 条断言）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span>最近 10 条 SM3 审计日志（来自 kaido.db 只读直读）</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>序号</th><th>动作 action</th><th>空间</th><th>目标 ID</th><th>QA账号</th><th>时间</th></tr></thead>
+          <tbody>
+            ${sq.recentAudits.map((a) => `
+              <tr>
+                <td class="mono">#${a.seq}</td>
+                <td><code>${esc(a.action)}</code></td>
+                <td>${a.actor_ws ? `<span class="badge b-ws">${esc(a.actor_ws)}</span>` : '-'}</td>
+                <td class="mono">${esc(a.target_id || '-')}</td>
+                <td>${a.is_qa_actor ? '<span class="badge b-warn">ROOT/QA</span>' : '业务'}</td>
+                <td class="mono">${esc(String(a.created_at).slice(0, 19).replace('T', ' '))}</td>
+              </tr>
+            `).join('') || '<tr><td colspan="6" style="color:var(--muted)">暂无审计记录</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h2><span>自动化测试覆盖清单（${DATA.stats.testCases} 条）</span></h2>
+        ${DATA.tests.map((suite) => `
+          <h3><code>${esc(suite.file)}</code></h3>
+          <ul style="margin:4px 0 8px;padding-left:18px;font-size:12.5px">
+            ${suite.cases.map((c) => `<li><a href="${esc(c.fileUrl)}">${esc(c.name)}</a></li>`).join('')}
+          </ul>
+        `).join('')}
+      </div>
+      <div class="panel">
+        <h2><span>可直接复制给 AI 的 3 个标准提示词</span></h2>
+        ${prompts.map((p, i) => `
+          <div class="prompt-card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>${esc(p.title)}</strong>
+              <button class="copy-btn" onclick="copyPrompt(${i}, this)">复制</button>
+            </div>
+            <pre id="prompt-${i}">${esc(p.body)}</pre>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function wizardAnswer(ans) {
+  const step = WIZARD_STEPS[wizardStep];
+  const msg = step[ans];
+  if (msg) {
+    document.getElementById('wiz-result').textContent = msg;
+  } else if (wizardStep < WIZARD_STEPS.length - 1) {
+    wizardStep += 1;
+    renderQa();
+  }
+}
+
+function copyPrompt(idx, btn) {
+  const text = document.getElementById('prompt-' + idx).textContent;
+  navigator.clipboard?.writeText(text).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => { btn.textContent = old; }, 1200);
+  });
+}
+
+function renderCurrent() {
+  if (currentTab === 'arch') renderArch();
+  else if (currentTab === 'routes') renderRoutes();
+  else if (currentTab === 'apis') renderApis();
+  else if (currentTab === 'rbac') renderRbac();
+  else if (currentTab === 'states') renderStates();
+  else if (currentTab === 'qa') renderQa();
+}
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+document.getElementById('global-search').addEventListener('input', (e) => {
+  searchQ = e.target.value.trim().toLowerCase();
+  renderCurrent();
+});
+
+renderMetaAndKpis();
+renderCurrent();
+</script>
+</body>
+</html>

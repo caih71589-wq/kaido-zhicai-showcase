@@ -14,6 +14,10 @@
     "build": "npm run build -w @kaido/shared && npm run build -w @kaido/server && npm run build -w @kaido/web",
     "typecheck": "npm run typecheck -w @kaido/shared && npm run typecheck -w @kaido/server && npm run typecheck -w @kaido/web",
     "test": "npm test -w @kaido/shared && npm test -w @kaido/server",
-    "seed": "npm run seed -w @kaido/server"
+    "seed": "npm run seed -w @kaido/server",
+    "overview": "node scripts/generate-overview.mjs",
+    "qa": "node scripts/qa-suite.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "map": "node scripts/gen-map.mjs"
   }
 }

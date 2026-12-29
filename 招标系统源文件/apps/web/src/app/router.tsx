@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { PERMS } from '@kaido/shared';
 import { homePathForWorkspace, useAuth } from '@/auth/AuthContext';
 import { RequireAdmin, RequireAuth, RequirePerm, RequireWs } from '@/auth/Guards';
+import { AuthRouteLayout } from '@/layouts/AuthLayout';
 import LoginPage from '@/pages/auth/LoginPage';
 import RegisterPage from '@/pages/auth/RegisterPage';
 import ForgotPage from '@/pages/auth/ForgotPage';
@@ -61,18 +62,23 @@ function RootRedirect() {
 
 export const router = createBrowserRouter([
   { path: '/', element: <RootRedirect /> },
-  { path: '/login', element: <LoginPage /> },
-  { path: '/register', element: <RegisterPage /> },
-  { path: '/forgot', element: <ForgotPage /> },
-  { path: '/login/2fa', element: <TwoFactorPage /> },
-  { path: '/org/apply', element: <OrgApplyPage /> },
   {
-    path: '/select-workspace',
-    element: (
-      <RequireAuth>
-        <SelectWorkspacePage />
-      </RequireAuth>
-    ),
+    element: <AuthRouteLayout />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+      { path: '/forgot', element: <ForgotPage /> },
+      { path: '/login/2fa', element: <TwoFactorPage /> },
+      { path: '/org/apply', element: <OrgApplyPage /> },
+      {
+        path: '/select-workspace',
+        element: (
+          <RequireAuth>
+            <SelectWorkspacePage />
+          </RequireAuth>
+        ),
+      },
+    ],
   },
   {
     path: '/me',

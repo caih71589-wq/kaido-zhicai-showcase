@@ -50,6 +50,7 @@
   --ws-bidder: #0B1A2E;
   --ws-agency: #10261F;
   --ws-expert: #2A1C15;
+  --ws-tenderer: #2E1A22;
   --ws-focus:  var(--ws-bidder);
   --ws-focus-2: color-mix(in srgb, var(--ws-focus) 88%, #fff 12%);
 
@@ -72,3 +73,4 @@
 [data-ws="bidder"] { --ws-focus: var(--ws-bidder); }
 [data-ws="agency"] { --ws-focus: var(--ws-agency); }
 [data-ws="expert"] { --ws-focus: var(--ws-expert); }
+[data-ws="tenderer"] { --ws-focus: var(--ws-tenderer); }
