@@ -5,8 +5,13 @@ import { DocReader } from '@/components/DocReader';
 import { Dot, Drawer, Seal } from '@/components/ui';
 import { apiFetch, ApiError, streamPost, type StreamDoneMeta } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
+import { ArchDiagramSvg } from '@/components/bidder/ArchDiagramSvg';
+import { DEFAULT_DEVIATION_ROWS, DeviationDrawer } from '@/components/bidder/DeviationDrawer';
+import { ExportPreviewDrawer } from '@/components/bidder/ExportPreviewDrawer';
+import { INDUSTRY_DISTRIBUTION, TrendChart } from '@/components/bidder/TrendChart';
 import stampBiaoUrl from '@/assets/objects/stamp-biao.svg';
 import fengtiaoUrl from '@/assets/objects/obj-fengtiao.svg';
+import officialSealUrl from '@/assets/objects/official-seal.svg';
 
 function AiTagBar({ meta, streaming }: { meta: StreamDoneMeta | null; streaming?: boolean }) {
   return (
@@ -119,13 +124,16 @@ export function BidderRadarPage() {
   const [data, setData] = useState<any>(null);
   const [q, setQ] = useState('');
   const [region, setRegion] = useState('全部');
-  const [tab, setTab] = useState<'all' | 'fav'>('all');
+  const [tab, setTab] = useState<'all' | 'strong' | 'fav'>('all');
+  const [budgetRange, setBudgetRange] = useState<'all' | 'lt2000' | '2000to4000' | 'gt4000'>('all');
+  const [scanTick, setScanTick] = useState(0);
   const [newKw, setNewKw] = useState('');
   const [detail, setDetail] = useState<any>(null);
 
   const load = async () => {
+    const apiTab = tab === 'fav' ? 'fav' : 'all';
     const res = await apiFetch(
-      `/b/radar/notices?q=${encodeURIComponent(q)}&region=${encodeURIComponent(region)}&tab=${tab}`
+      `/b/radar/notices?q=${encodeURIComponent(q)}&region=${encodeURIComponent(region)}&tab=${apiTab}`
     );
     setData(res);
   };
@@ -133,6 +141,14 @@ export function BidderRadarPage() {
   useEffect(() => {
     load();
   }, [region, tab]);
+
+  const filteredNotices = (data?.notices ?? []).filter((n: any) => {
+    if (tab === 'strong' && n.matchScore < 90) return false;
+    if (budgetRange === 'lt2000' && n.budgetWan >= 2000) return false;
+    if (budgetRange === '2000to4000' && (n.budgetWan < 2000 || n.budgetWan > 4000)) return false;
+    if (budgetRange === 'gt4000' && n.budgetWan <= 4000) return false;
+    return true;
+  });
 
   const toggleFav = async (id: string) => {
     await apiFetch(`/b/radar/notices/${id}/favorite`, { method: 'POST', body: '{}' });
@@ -168,10 +184,68 @@ export function BidderRadarPage() {
       </section>
 
       <div className="stats">
-        <div className="stat"><span className="eyebrow">匹配公告数</span><b className="num">{data?.notices.length ?? 0}</b><span>实时筛选结果</span></div>
+        <div className="stat"><span className="eyebrow">匹配公告数</span><b className="num">{filteredNotices.length}</b><span>实时筛选结果</span></div>
         <div className="stat"><span className="eyebrow">有效核心资质</span><b className="num">{data?.validCertCount ?? 0}</b><span>自动参与资质命中</span></div>
-        <div className="stat"><span className="eyebrow">资质临期提醒</span><b className="num">{data?.expiringCertCount ?? 0}</b><span>替代虚构金额指标</span></div>
+        <div className="stat"><span className="eyebrow">资质临期提醒</span><b className="num">{data?.expiringCertCount ?? 0}</b><span>30–60 天内到期</span></div>
         <div className="stat"><span className="eyebrow">订阅关键词</span><b className="num">{data?.keywords?.length ?? 0}</b><span>持久化至企业库</span></div>
+      </div>
+
+      {/* 恢复 v0.2 双栏核心分析区：30 天招采趋势折线柱状图 + 行业分布与订阅扫描面板 */}
+      <div className="radar-twin">
+        <TrendChart />
+        <div className="panel radar-scan-panel">
+          {scanTick > 0 && <div key={scanTick} className="scan-sweep" aria-hidden="true" />}
+          <div className="stack-md">
+            <div className="row-actions" style={{ justifyContent: 'space-between' }}>
+              <div>
+                <div className="eyebrow">Industry Share · 行业分布</div>
+                <h3 style={{ marginTop: 4 }}>高匹配商机赛道权重</h3>
+              </div>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => {
+                  setScanTick((t) => t + 1);
+                  load();
+                  showToast('已完成最新全网公告重扫');
+                }}
+              >
+                重新扫描
+              </button>
+            </div>
+            <div className="stack-sm">
+              {INDUSTRY_DISTRIBUTION.map((item) => (
+                <div key={item.name} className="stack-sm" style={{ gap: 4 }}>
+                  <div className="row-actions" style={{ justifyContent: 'space-between', fontSize: 13 }}>
+                    <span>{item.name}</span>
+                    <span className="num">{item.share}%</span>
+                  </div>
+                  <div className="bar">
+                    <i style={{ width: `${item.share}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="stack-sm" style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
+            <span className="eyebrow">Subscribed Keywords · 企业订阅词</span>
+            <div className="row-actions" style={{ flexWrap: 'wrap', gap: 6 }}>
+              {(data?.keywords ?? []).map((kw: string) => (
+                <span key={kw} className="seal quiet">{kw}</span>
+              ))}
+            </div>
+            <div className="row-actions">
+              <input
+                placeholder="新增关键词"
+                value={newKw}
+                onChange={(e) => setNewKw(e.target.value)}
+                style={{ flex: 1, padding: '6px 10px', border: '1px solid var(--field-line)', background: 'var(--field-bg)' }}
+              />
+              <button type="button" className="btn sm" onClick={addKeyword}>订阅</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="radar-toolbar">
@@ -184,33 +258,32 @@ export function BidderRadarPage() {
           />
           <button type="button" className="btn sm" onClick={load}>检索</button>
         </div>
-        <div className="row-actions">
+        <div className="row-actions" style={{ flexWrap: 'wrap' }}>
           {['全部', '华东', '华北', '华南', '全国'].map((r) => (
             <button key={r} type="button" className="chip" aria-pressed={region === r} onClick={() => setRegion(r)}>{r}</button>
+          ))}
+          {(
+            [
+              { key: 'all', label: '全部预算' },
+              { key: 'lt2000', label: '<2000万' },
+              { key: '2000to4000', label: '2000-4000万' },
+              { key: 'gt4000', label: '>4000万' },
+            ] as const
+          ).map((b) => (
+            <button key={b.key} type="button" className="chip" aria-pressed={budgetRange === b.key} onClick={() => setBudgetRange(b.key)}>
+              {b.label}
+            </button>
           ))}
         </div>
         <div className="row-actions">
           <button type="button" className="chip" aria-pressed={tab === 'all'} onClick={() => setTab('all')}>全部</button>
+          <button type="button" className="chip" aria-pressed={tab === 'strong'} onClick={() => setTab('strong')}>高匹配 ≥90%</button>
           <button type="button" className="chip" aria-pressed={tab === 'fav'} onClick={() => setTab('fav')}>已收藏</button>
         </div>
       </div>
 
-      <div className="row-actions" style={{ marginTop: 14 }}>
-        <span className="eyebrow">订阅词</span>
-        {(data?.keywords ?? []).map((kw: string) => (
-          <span key={kw} className="seal quiet">{kw}</span>
-        ))}
-        <input
-          placeholder="新增关键词"
-          value={newKw}
-          onChange={(e) => setNewKw(e.target.value)}
-          style={{ padding: '6px 10px', border: '1px solid var(--field-line)', background: 'var(--field-bg)', width: 140 }}
-        />
-        <button type="button" className="btn sm" onClick={addKeyword}>订阅</button>
-      </div>
-
       <div className="ledger">
-        {(data?.notices ?? []).map((n: any) => (
+        {filteredNotices.map((n: any) => (
           <div key={n.id} className="row radar-row" onClick={() => setDetail(n)}>
             <span className="idx mono">{n.code}</span>
             <div>
@@ -453,13 +526,16 @@ export function BidderReaderPage() {
 
 /* ===== 4. 标书编写 /b/writer（协同分工 + AI-3 流式生成/改写 + 真实 .docx 导出）===== */
 export function BidderWriterPage() {
-  const { showToast } = useAuth();
+  const { showToast, activeWorkspace } = useAuth();
   const [bid, setBid] = useState<any>(null);
   const [activeSecId, setActiveSecId] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [streamOut, setStreamOut] = useState('');
   const [aiMeta, setAiMeta] = useState<StreamDoneMeta | null>(null);
   const [instruction, setInstruction] = useState('');
+  const [diagramVariant, setDiagramVariant] = useState<'none' | 'traffic-arch' | 'dual-active'>('traffic-arch');
+  const [deviationOpen, setDeviationOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const load = async () => {
@@ -569,7 +645,9 @@ export function BidderWriterPage() {
           <p>{bid?.title} · 章节责任人分工、通义千问流式生成/润色与真实 .docx 导出。</p>
         </div>
         <div className="head-actions">
-          <button type="button" className="btn" onClick={() => window.print()}>打印 / 导出 PDF</button>
+          <button type="button" className="btn" onClick={() => setDeviationOpen(true)}>偏离响应表</button>
+          <button type="button" className="btn" onClick={() => setExportOpen(true)}>排版预览</button>
+          <button type="button" className="btn" onClick={() => window.print()}>打印 / PDF</button>
           <button type="button" className="btn primary" onClick={exportDocx}>下载真实 .docx</button>
         </div>
       </div>
@@ -629,9 +707,29 @@ export function BidderWriterPage() {
               </div>
             ))}
 
-            <button type="button" className="btn primary sm" onClick={() => saveSection(sec.paragraphs)}>
-              保存当前章节修订
-            </button>
+            <div className="row-actions" style={{ flexWrap: 'wrap' }}>
+              <button type="button" className="btn primary sm" onClick={() => saveSection(sec.paragraphs)}>
+                保存当前章节修订
+              </button>
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={diagramVariant === 'traffic-arch'}
+                onClick={() => setDiagramVariant(diagramVariant === 'traffic-arch' ? 'none' : 'traffic-arch')}
+              >
+                系统架构图 FIG 4.1
+              </button>
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={diagramVariant === 'dual-active'}
+                onClick={() => setDiagramVariant(diagramVariant === 'dual-active' ? 'none' : 'dual-active')}
+              >
+                双活容灾拓扑 FIG 4.2
+              </button>
+            </div>
+
+            {diagramVariant !== 'none' && <ArchDiagramSvg variant={diagramVariant} />}
           </div>
 
           <div className="desk stack-md">
@@ -668,6 +766,57 @@ export function BidderWriterPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {bid && sec && (
+        <>
+          <DeviationDrawer
+            open={deviationOpen}
+            onClose={() => setDeviationOpen(false)}
+            rows={DEFAULT_DEVIATION_ROWS}
+            activeNodeTitle={`${sec.code} ${sec.title}`}
+            onInsertToChapter={async () => {
+              const summaryText = DEFAULT_DEVIATION_ROWS.map(
+                (r) => `[${r.clauseNo} ${r.type}·${r.deviation}] ${r.requirement} -> ${r.response}`
+              ).join('\n');
+              await saveSection([
+                ...sec.paragraphs,
+                {
+                  id: `bp_dev_${Date.now()}`,
+                  heading: '《技术 / 商务条款偏离响应表》（摘要）',
+                  text: summaryText,
+                  isAiGenerated: true,
+                  sourceLabel: '偏离表生成',
+                },
+              ]);
+              setDeviationOpen(false);
+            }}
+          />
+
+          <ExportPreviewDrawer
+            open={exportOpen}
+            onClose={() => setExportOpen(false)}
+            projectTitle={bid.title}
+            projectCode={bid.code}
+            tenderer="XX市交通运输局"
+            orgName={activeWorkspace?.orgName ?? '华信智联科技有限公司'}
+            outlineNodes={bid.sections}
+            deviationRows={DEFAULT_DEVIATION_ROWS}
+            totalWordCount={bid.sections.reduce(
+              (acc: number, s: any) =>
+                acc + s.paragraphs.reduce((ps: number, p: any) => ps + String(p.text || '').length, 0),
+              0
+            ) + 12800}
+            onExportDocx={() => {
+              setExportOpen(false);
+              exportDocx();
+            }}
+            onPrintPdf={() => {
+              setExportOpen(false);
+              window.print();
+            }}
+          />
+        </>
       )}
     </WorkspaceShell>
   );
@@ -781,9 +930,14 @@ export function BidderApprovalPage() {
 /* ===== 6. 标前体检 /b/check（仅模式一 21 项自查；防串标已隔离迁往招采端）===== */
 export function BidderCheckPage() {
   const { showToast } = useAuth();
+  const navigate = useNavigate();
   const [data, setData] = useState<any>(null);
   const [aiSummary, setAiSummary] = useState('');
   const [aiMeta, setAiMeta] = useState<StreamDoneMeta | null>(null);
+  const [ruleFilter, setRuleFilter] = useState<'all' | 'risk'>('all');
+  const [focusedRuleId, setFocusedRuleId] = useState<string | null>(null);
+  const [scanStep, setScanStep] = useState(21);
+  const [scanning, setScanning] = useState(false);
 
   const load = async () => {
     const res = await apiFetch('/b/check');
@@ -795,9 +949,22 @@ export function BidderCheckPage() {
   }, []);
 
   const runCheck = async () => {
+    if (scanning) return;
+    setScanning(true);
+    setScanStep(0);
+    let cur = 0;
+    const timer = window.setInterval(() => {
+      cur += 1;
+      setScanStep(cur);
+      if (cur >= 21) {
+        window.clearInterval(timer);
+        setScanning(false);
+      }
+    }, 55);
     const res = await apiFetch<any>('/b/check/run', { method: 'POST', body: '{}' });
     setAiSummary(res.aiSummary);
     setAiMeta(res.aiMeta);
+    setData((prev: any) => (prev ? { ...prev, score: res.score, rules: res.rules } : res));
     showToast('21 项标前体检 + 通义千问语义核查完成');
   };
 
@@ -807,6 +974,16 @@ export function BidderCheckPage() {
     load();
   };
 
+  const rules: any[] = data?.rules ?? [];
+  const riskCount = rules.filter((r) => r.status === 'risk').length;
+  const warnCount = rules.filter((r) => r.status === 'warn').length;
+  const allFatalCleared = rules.length > 0 && riskCount === 0 && !scanning;
+  const dims = ['废标红线', '资质签章', '报价校验', '工期质保'] as const;
+  const visibleRules =
+    ruleFilter === 'all'
+      ? rules
+      : rules.filter((r) => r.status === 'risk' || r.status === 'warn' || r.status === 'fixed');
+
   return (
     <WorkspaceShell ws="bidder">
       <div className="head">
@@ -815,24 +992,100 @@ export function BidderCheckPage() {
           <h1>标前<em>合规体检</em></h1>
           <p>依据废标红线、资质签章、报价大小写与工期质保 21 项规则自检；他企串标分析按法规已物理隔离至招采端。</p>
         </div>
-        <button type="button" className="btn primary" onClick={runCheck}>运行 AI 语义复核</button>
+        <div className="head-actions">
+          <button type="button" className="btn" onClick={() => navigate('/b/approval')}>前往审批封标</button>
+          <button type="button" className="btn primary" disabled={scanning} onClick={runCheck}>
+            {scanning ? `逐项落墨扫描中 (${scanStep}/21)…` : '重新全量扫描 + AI 复核'}
+          </button>
+        </div>
       </div>
 
       {data && (
         <>
           <div className="panel compliance-hero" style={{ marginTop: 22 }}>
-            <div>
-              <span className="eyebrow">标前健康度得分</span>
-              <div className={`gauge num ${data.score < 90 ? 'danger' : ''}`}>
+            <div style={{ borderRight: '1px solid var(--line)', paddingRight: 'var(--s4)' }}>
+              <span className="eyebrow">COMPLIANCE HEALTH · 综合合规健康度</span>
+              <div className={`gauge num ${data.score < 90 ? 'danger' : ''}`} style={{ marginTop: 10 }}>
                 {data.score}<small>/ 100</small>
               </div>
+              <p className="meta" style={{ marginTop: 10 }}>
+                {riskCount > 0
+                  ? `检出 ${riskCount} 项废标红线与 ${warnCount} 项待补充材料，修正后方可落印封标。`
+                  : warnCount > 0
+                    ? `废标红线已全部清零！剩余 ${warnCount} 项待核验材料可同步完善。`
+                    : '全部 21 项规则检验通过，已加盖合规专用章。'}
+              </p>
             </div>
-            <div className="stack-sm">
-              <span className="eyebrow">21 项规则矩阵（3×7）</span>
-              <div className="matrix-21">
-                {data.rules.map((r: any) => (
-                  <i key={r.id} className={r.status === 'fixed' ? 'ok' : r.status} title={`${r.index}. ${r.title}`} />
-                ))}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+              <div className="stack-sm">
+                <span className="eyebrow">21-Rule Ink Matrix · 3×7 落墨方阵（点击定位）</span>
+                <div className="matrix-21" role="grid" aria-label="21 项合规方阵">
+                  {rules.map((r: any, idx: number) => {
+                    const lit = idx < scanStep;
+                    const cls = !lit ? '' : r.status === 'fixed' ? 'ok' : r.status;
+                    return (
+                      <i
+                        key={r.id}
+                        className={cls}
+                        title={`#${String(r.index).padStart(2, '0')} ${r.title}`}
+                        style={{
+                          cursor: 'pointer',
+                          outline: focusedRuleId === r.id ? '2px solid var(--seal)' : undefined,
+                        }}
+                        onClick={() => {
+                          setFocusedRuleId(r.id);
+                          if (r.status === 'ok') setRuleFilter('all');
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(150px, 1fr))', gap: '8px 18px', marginTop: 8 }}>
+                  {dims.map((dim) => {
+                    const sub = rules.filter((r) => r.dimension === dim);
+                    const rc = sub.filter((r) => r.status === 'risk').length;
+                    const wc = sub.filter((r) => r.status === 'warn').length;
+                    const st = rc > 0 ? 'danger' : wc > 0 ? 'warn' : 'ok';
+                    const lbl = rc > 0 ? `${rc} 项未通过` : wc > 0 ? `${wc} 项待补充` : '全部通过';
+                    return (
+                      <Dot key={dim} status={st}>
+                        <strong>{dim}</strong> · {lbl}
+                      </Dot>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div style={{ width: 176, height: 176, display: 'grid', placeItems: 'center' }}>
+                {allFatalCleared ? (
+                  <img
+                    key={`seal-${riskCount}-${warnCount}`}
+                    src={officialSealUrl}
+                    alt="合规专用章"
+                    className="obj flat"
+                    style={{ position: 'static', width: 172, height: 172 }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: 162,
+                      height: 162,
+                      border: '1px dashed var(--line-strong)',
+                      display: 'grid',
+                      placeItems: 'center',
+                      textAlign: 'center',
+                      padding: 14,
+                      color: 'var(--ink-3)',
+                      fontSize: 12,
+                    }}
+                  >
+                    <div>
+                      <div className="eyebrow">PENDING SEAL</div>
+                      <div style={{ marginTop: 6 }}>修复废标红线后自动加盖合规专用章</div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -847,13 +1100,29 @@ export function BidderCheckPage() {
             </div>
           )}
 
-          <table className="tbl" style={{ marginTop: 22 }}>
+          <div className="row-actions" style={{ justifyContent: 'space-between', marginTop: 22 }}>
+            <span className="eyebrow">Compliance Rules Ledger · 21 项规则明细</span>
+            <div className="row-actions">
+              <button type="button" className="chip" aria-pressed={ruleFilter === 'risk'} onClick={() => setRuleFilter('risk')}>
+                仅看风险与修复项
+              </button>
+              <button type="button" className="chip" aria-pressed={ruleFilter === 'all'} onClick={() => setRuleFilter('all')}>
+                全部 21 项
+              </button>
+            </div>
+          </div>
+
+          <table className="tbl" style={{ marginTop: 10 }}>
             <thead>
-              <tr><th>#</th><th>维度</th><th>检查项</th><th>状态</th><th>操作</th></tr>
+              <tr><th>#</th><th>维度</th><th>检查项与 AI 诊断</th><th>状态</th><th className="r">操作</th></tr>
             </thead>
             <tbody>
-              {data.rules.map((r: any) => (
-                <tr key={r.id} className={r.status === 'risk' ? 'risk' : r.status === 'fixed' ? 'fixed' : ''}>
+              {visibleRules.map((r: any) => (
+                <tr
+                  key={r.id}
+                  className={r.status === 'risk' ? 'risk' : r.status === 'fixed' ? 'fixed' : ''}
+                  style={focusedRuleId === r.id ? { background: 'var(--paper-2)' } : undefined}
+                >
                   <td className="mono">{String(r.index).padStart(2, '0')}</td>
                   <td>{r.dimension}</td>
                   <td>
@@ -861,15 +1130,22 @@ export function BidderCheckPage() {
                     {r.diagnosis && <div className="meta">{r.diagnosis}</div>}
                   </td>
                   <td>
-                    <Dot status={r.status === 'risk' ? 'danger' : r.status === 'warn' ? 'warn' : 'ok'}>
-                      {r.status === 'fixed' ? '已修复' : r.status === 'ok' ? '通过' : r.status === 'warn' ? '预警' : '高危'}
-                    </Dot>
+                    {r.status === 'risk' && <Seal>废标红线</Seal>}
+                    {r.status === 'warn' && <Seal variant="warn">待补充</Seal>}
+                    {r.status === 'fixed' && <Seal variant="ok">已修复</Seal>}
+                    {r.status === 'ok' && <Dot status="ok">通过</Dot>}
                   </td>
-                  <td>
+                  <td className="r">
                     {(r.status === 'risk' || r.status === 'warn') && (
-                      <button type="button" className="btn sm" onClick={() => fixRule(r.id)}>
+                      <button type="button" className="btn primary sm" onClick={() => fixRule(r.id)}>
                         {r.fixActionLabel || '一键修复'}
                       </button>
+                    )}
+                    {r.status === 'fixed' && (
+                      <span className="num" style={{ fontSize: 12, color: 'var(--ok)' }}>健康度 +{r.scoreImpact} 分</span>
+                    )}
+                    {r.status === 'ok' && (
+                      <span className="mono" style={{ fontSize: 12, color: 'var(--ink-3)' }}>已核验</span>
                     )}
                   </td>
                 </tr>

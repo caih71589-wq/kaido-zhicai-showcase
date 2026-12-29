@@ -288,9 +288,21 @@ export function ExpertReviewPage() {
     load();
   };
 
+  const ranked = (task?.bidders ?? [])
+    .map((b: any) => {
+      const total = (task?.criteria ?? []).reduce((sum: number, c: any) => {
+        const s = task.scores?.[`${b.key}:${c.id}`]?.score;
+        return sum + (typeof s === 'number' ? s : 0);
+      }, 0);
+      return { ...b, total: Number(total.toFixed(1)) };
+    })
+    .sort((a: any, b: any) => b.total - a.total);
+  const scaleTiltDeg =
+    ranked.length >= 2 ? Math.max(-7, Math.min(7, Number(((ranked[0].total - ranked[1].total) * 0.8).toFixed(2)))) : 0;
+
   return (
     <WorkspaceShell ws="expert">
-      <div className="head">
+      <div className="head" style={{ paddingRight: 230 }}>
         <div>
           <span className="eyebrow">AI-9 · ANTI-ANCHORING INDEPENDENT EVALUATION</span>
           <h1>防锚定<em>独立评审</em></h1>
@@ -302,26 +314,76 @@ export function ExpertReviewPage() {
             撰写评审意见
           </button>
         </div>
+
+        {/* 恢复 v0.2 黄铜评标天平（仅在提交评分后单次校准，平时静止） */}
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 400 320"
+          aria-hidden="true"
+          className={`obj scale-svg ${settling ? 'is-settling' : ''}`}
+          style={
+            {
+              width: 210,
+              right: 6,
+              top: -22,
+              filter: 'drop-shadow(10px 14px 16px rgba(21,18,15,.16))',
+              '--scale-bias': `${scaleTiltDeg}deg`,
+            } as React.CSSProperties
+          }
+        >
+          <defs>
+            <linearGradient id="evalScaleGrad" gradientUnits="userSpaceOnUse" x1="20" y1="30" x2="380" y2="300">
+              <stop offset="0" stopColor="#F5E3B3" />
+              <stop offset=".48" stopColor="#C9A15A" />
+              <stop offset="1" stopColor="#7A561E" />
+            </linearGradient>
+          </defs>
+          <g fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2">
+            <rect x="195" y="52" width="10" height="222" rx="3" />
+            <path d="M132 284 h136 l-10 -14 h-116 z" />
+            <circle cx="200" cy="42" r="12" />
+          </g>
+          <g className="beam">
+            <path d="M52 90 L200 83 L348 90 L200 97 Z" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.5" />
+            <circle cx="200" cy="90" r="10" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.5" />
+            <circle cx="200" cy="90" r="3.5" fill="#5C4217" />
+            <circle cx="60" cy="90" r="5" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2" />
+            <circle cx="340" cy="90" r="5" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2" />
+            <g className="scale-pan scale-pan-left">
+              <path d="M60 90 l-40 100 M60 90 l40 100" fill="none" stroke="url(#evalScaleGrad)" strokeWidth="4" strokeLinecap="round" />
+              <path d="M12 190 a48 28 0 0 0 96 0 z" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2" />
+            </g>
+            <g className="scale-pan scale-pan-right">
+              <path d="M340 90 l-40 100 M340 90 l40 100" fill="none" stroke="url(#evalScaleGrad)" strokeWidth="4" strokeLinecap="round" />
+              <path d="M292 190 a48 28 0 0 0 96 0 z" fill="url(#evalScaleGrad)" stroke="#6E4E1B" strokeWidth="1.2" />
+            </g>
+          </g>
+        </svg>
       </div>
 
       {task && (
         <>
-          <div className="row-actions" style={{ margin: '18px 0' }}>
-            {task.bidders.map((b: any) => (
-              <button
-                key={b.key}
-                type="button"
-                className="chip"
-                aria-pressed={activeBidder === b.key}
-                onClick={() => setActiveBidder(b.key)}
-              >
-                {b.label}
-              </button>
-            ))}
-            <span className={`seal quiet ${settling ? 'pulse' : ''}`}>天平平衡态：{settling ? '单次校准 900ms' : '静止锁定'}</span>
+          <div className="row-actions" style={{ margin: '18px 0', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <div className="row-actions">
+              {task.bidders.map((b: any) => (
+                <button
+                  key={b.key}
+                  type="button"
+                  className="chip"
+                  aria-pressed={activeBidder === b.key}
+                  onClick={() => setActiveBidder(b.key)}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+            <span className={`seal quiet ${settling ? 'pulse' : ''}`}>
+              天平平衡态：{settling ? '单次校准 900ms' : '静止锁定'} · 实时领先 {ranked[0]?.label ?? '-'}（{ranked[0]?.total ?? 0} 分）
+            </span>
           </div>
 
-          <DocReader
+          <div className="eval-layout" style={{ marginBottom: 20 }}>
+            <DocReader
             title={`暗标技术文件审阅 · ${task.bidders.find((b: any) => b.key === activeBidder)?.label ?? ''}`}
             pages={task.referencePages}
             activePage={activePage}
@@ -390,6 +452,50 @@ export function ExpertReviewPage() {
               </div>
             }
           />
+
+          {/* 恢复 v0.2 右侧实时综合得分排名面板 */}
+          <aside className="panel" style={{ position: 'sticky', top: 20 }}>
+            <div className="eyebrow" style={{ marginBottom: 12 }}>
+              Live Ranking · 独立打分实时排序
+            </div>
+            <div style={{ display: 'grid', gap: 14 }}>
+              {ranked.map((cand: any, idx: number) => {
+                const maxPossible = (task.criteria ?? []).reduce((acc: number, c: any) => acc + c.maxScore, 0) || 100;
+                return (
+                  <div
+                    key={cand.key}
+                    style={{
+                      paddingBottom: 12,
+                      borderBottom: '1px solid var(--line)',
+                      boxShadow: idx === 0 ? 'inset 3px 0 var(--seal)' : undefined,
+                      paddingLeft: idx === 0 ? 10 : undefined,
+                      cursor: 'pointer',
+                    }}
+                    onClick={() => setActiveBidder(cand.key)}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                      <div>
+                        <span className="num" style={{ color: idx === 0 ? 'var(--seal)' : 'var(--ink-3)', marginRight: 6 }}>
+                          0{idx + 1}
+                        </span>
+                        <strong style={{ font: '700 var(--t-sm)/1.3 var(--f-display)' }}>{cand.label}</strong>
+                      </div>
+                      <span className="num" style={{ fontSize: 20, color: idx === 0 ? 'var(--seal)' : 'var(--ink)' }}>
+                        {cand.total.toFixed(1)}
+                      </span>
+                    </div>
+                    <div className="bar" style={{ marginTop: 8 }}>
+                      <i style={{ width: `${Math.min(100, (cand.total / maxPossible) * 100)}%`, background: idx === 0 ? 'var(--seal)' : 'var(--ink)' }} />
+                    </div>
+                    <div className="num" style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 6 }}>
+                      已评 {(task.criteria ?? []).filter((c: any) => task.scores?.[`${cand.key}:${c.id}`]).length} / {(task.criteria ?? []).length} 项
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
         </>
       )}
     </WorkspaceShell>

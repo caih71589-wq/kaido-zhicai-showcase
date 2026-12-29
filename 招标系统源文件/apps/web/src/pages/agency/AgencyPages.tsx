@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { WorkspaceShell } from '@/layouts/WorkspaceShell';
 import { DocReader } from '@/components/DocReader';
@@ -6,7 +6,56 @@ import { Dot, Seal } from '@/components/ui';
 import { apiFetch, ApiError, streamPost, type StreamDoneMeta } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import officialSealUrl from '@/assets/objects/official-seal.svg';
-import lockUrl from '@/assets/objects/lock.svg';
+import complianceGlanceUrl from '@/assets/objects/compliance-glance.png';
+
+const COLLUSION_NODES = [
+  { id: 'A', shortCode: 'A', bidderName: '智联科技有限公司', x: 96, y: 74, flagged: true },
+  { id: 'B', shortCode: 'B', bidderName: '数科未来集团', x: 356, y: 66, flagged: false },
+  { id: 'C', shortCode: 'C', bidderName: '云端数科有限公司', x: 320, y: 204, flagged: true },
+  { id: 'D', shortCode: 'D', bidderName: '城市大脑科技', x: 108, y: 212, flagged: false },
+];
+
+const COLLUSION_EDGES = [
+  { from: 'A', to: 'C', suspicious: true },
+  { from: 'A', to: 'B', suspicious: false },
+  { from: 'B', to: 'D', suspicious: false },
+  { from: 'C', to: 'D', suspicious: false },
+];
+
+const DIFF_COMPARISON = {
+  bidderA: '投标人 A：智联科技有限公司',
+  bidderB: '投标人 C：云端数科有限公司',
+  overallSimilarity: 68.4,
+  netSimilarity: 54.2,
+  segmentsA: [
+    { text: '第 4.2 节 实时数据采集与接口规范：本系统采用分布式边缘网关汇聚全城 420 处路口信号机及高清卡口数据。', matched: false },
+    {
+      text: '在底层通信链路设计中，严格遵循《城市交通管控平台接囗规范 V2.1》实施异步消息封装，单节点心跳超时阈值统一设定为 3,750 毫秒，并在重连退避算法中引入固定种子 0x4A2F 防止瞬时雪崩。',
+      matched: true,
+      note: '异常雷同：均将“接口规范”误写为“接囗规范”，且自定义私有参数 3,750ms / 0x4A2F 完全一致',
+    },
+    { text: '前端大屏展示模块基于我司自研三维时空引擎构建，支持早晚高峰历史对比回放。', matched: false },
+    {
+      text: '售后应急演练每逢单月第二个周四凌晨 02:30 启动全链路故障注入，由驻场组长双人复核日志并归档至电子台账系统。',
+      matched: true,
+      note: '非招标模板私有运维细则完全一致',
+    },
+  ],
+  segmentsB: [
+    { text: '第四章 数据汇聚与通信标准：项目面向主城区 420 个重点交叉口部署边缘计算盒子并回传交通流信息。', matched: false },
+    {
+      text: '在底层通信链路设计中，严格遵循《城市交通管控平台接囗规范 V2.1》实施异步消息封装，单节点心跳超时阈值统一设定为 3,750 毫秒，并在重连退避算法中引入固定种子 0x4A2F 防止瞬时雪崩。',
+      matched: true,
+      note: '与投标人 A 逐字一致，含相同错别字“接囗规范”',
+    },
+    { text: '业务可视化驾驶舱采用国产 WebGL 图形渲染框架，兼容主流信创浏览器环境。', matched: false },
+    {
+      text: '售后应急演练每逢单月第二个周四凌晨 02:30 启动全链路故障注入，由驻场组长双人复核日志并归档至电子台账系统。',
+      matched: true,
+      note: '与投标人 A 私有演练排班完全雷同',
+    },
+  ],
+};
 
 const AGENCY_DRAFT_PAGES = [
   {
@@ -451,7 +500,7 @@ export function AgencyClarifyPage() {
   );
 }
 
-/* ===== 6. 开标记录 /a/opening（唱标录入 + 报价异常分析 + 一次性开锁演练）===== */
+/* ===== 6. 开标记录 /a/opening（唱标录入 + 报价对比线 + 一次性机械金锁解密仪式）===== */
 export function AgencyOpeningPage() {
   const { showToast } = useAuth();
   const [data, setData] = useState<any>(null);
@@ -480,35 +529,142 @@ export function AgencyOpeningPage() {
     load();
   };
 
+  const ceilingWan: number = data?.ceilingWan ?? 4860;
+  const records: any[] = data?.records ?? [];
+  const validPrices = records.filter((r) => r.preliminaryPass).map((r) => r.quoteWan);
+  const lowestValidPrice = validPrices.length ? Math.min(...validPrices) : ceilingWan;
+  const allPrices = [...records.map((r) => r.quoteWan), ceilingWan];
+  const minTrack = Math.min(...allPrices) * 0.94;
+  const maxTrack = Math.max(...allPrices) * 1.04;
+  const priceToPct = (price: number) =>
+    Math.max(4, Math.min(96, ((price - minTrack) / Math.max(1, maxTrack - minTrack)) * 100));
+  const limitPct = priceToPct(ceilingWan);
+
   return (
     <WorkspaceShell ws="agency">
       <div className="hall">
-        <div className="row-actions" style={{ justifyContent: 'space-between' }}>
-          <div>
-            <span className="eyebrow">OPENING COLLABORATION · CONTROL CEILING {data?.ceilingWan ?? 4860} 万</span>
-            <h1>开标唱标记录与<em>报价异常分析</em></h1>
-            <p>支持导入交易平台唱标记录；金锁动画仅在点击“开标演练解密”时一次性开启，禁止循环跳动。</p>
+        {/* 巨型机械金锁（仅点击开标演练解锁时一次性旋转 180° 开启，无循环动画） */}
+        <div className={`hall-lock-stage ${unlocked ? 'is-unlocked' : ''}`} aria-hidden="true">
+          <div className="hall-lock-rig">
+            <div className="hall-lock-shackle-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 380" className="hall-lock-svg">
+                <defs>
+                  <linearGradient id="hallShackleGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#F8E7B8" />
+                    <stop offset=".45" stopColor="#D3AB60" />
+                    <stop offset="1" stopColor="#8A6428" />
+                  </linearGradient>
+                </defs>
+                <path d="M318 190 V120 a68 68 0 0 0 -136 0 v102" fill="none" stroke="url(#hallShackleGrad)" strokeWidth="24" strokeLinecap="round" />
+                <path d="M318 188 V120 a68 68 0 0 0 -136 0 v98" fill="none" stroke="#FFF4CD" strokeOpacity=".35" strokeWidth="4" strokeLinecap="round" />
+              </svg>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 380" className="hall-lock-svg hall-lock-body">
+              <defs>
+                <linearGradient id="hallLockBodyGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#F3DEA8" />
+                  <stop offset=".48" stopColor="#C9A15A" />
+                  <stop offset="1" stopColor="#7E5B21" />
+                </linearGradient>
+              </defs>
+              <rect x="140" y="176" width="220" height="178" rx="10" fill="url(#hallLockBodyGrad)" />
+              <rect x="140" y="176" width="220" height="178" rx="10" fill="none" stroke="#6E4E1B" strokeWidth="3" />
+              <rect x="152" y="188" width="196" height="154" rx="5" fill="none" stroke="#FFF4CD" strokeOpacity=".28" strokeWidth="1.5" />
+              <ellipse cx="182" cy="176" rx="15" ry="4" fill="#4E3611" opacity=".65" />
+              <ellipse cx="318" cy="176" rx="15" ry="4" fill="#4E3611" opacity=".65" />
+              <circle cx="250" cy="252" r="21" fill="#4E3611" />
+              <path d="M242 260 h16 l4 44 h-24 z" fill="#4E3611" />
+            </svg>
           </div>
-          <button type="button" className="btn primary" onClick={() => { setUnlocked(true); showToast('开标演练：一次性解密仪式完成'); }}>
+        </div>
+
+        <div className="row-actions" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div>
+            <span className="eyebrow">OPENING COLLABORATION · CONTROL CEILING ¥ {ceilingWan.toFixed(2)} 万</span>
+            <h1>开标唱标记录与<em>报价异常分析</em></h1>
+            <p>支持导入交易平台唱标记录；金锁动画仅在点击“执行开标演练解锁”时一次性开启，禁止循环跳动。</p>
+          </div>
+          <button type="button" className="btn primary" onClick={() => { setUnlocked(true); showToast('开标演练：一次性解密仪式完成，已生成报价对比线'); }}>
             {unlocked ? '演练已解锁 ✓' : '执行开标演练解锁'}
           </button>
         </div>
 
         <div className="vault" style={{ marginTop: 22 }}>
-          {(data?.records ?? []).map((r: any) => (
-            <div key={r.id} className={unlocked ? 'open' : ''}>
-              <div className="eyebrow">{r.signInTime} · {r.preliminaryPass ? '初审合格' : '拟否决'}</div>
-              <h3 style={{ margin: '8px 0' }}>{r.bidderName}</h3>
-              <div className="gauge num" style={{ fontSize: 36 }}>{r.quoteWan.toFixed(1)}<small>万</small></div>
-              <div className="mono" style={{ fontSize: 11, opacity: 0.65, marginTop: 6 }}>{r.cipherHash}</div>
-              {r.anomalyFlag && <div style={{ color: '#F1DCA6', fontSize: 12, marginTop: 6 }}>⚠ {r.anomalyFlag}</div>}
-            </div>
-          ))}
+          {records.map((r: any) => {
+            const overLimit = r.quoteWan > ceilingWan;
+            return (
+              <div key={r.id} className={unlocked ? 'open' : ''}>
+                <div className="eyebrow">{r.signInTime} · {r.preliminaryPass ? '初审合格' : '拟否决'}</div>
+                <h3 style={{ margin: '8px 0' }}>{r.bidderName}</h3>
+                <div className="gauge num" style={{ fontSize: 36, color: overLimit ? 'var(--seal)' : 'var(--gold-hi)' }}>
+                  {r.quoteWan.toFixed(1)}<small>万</small>
+                </div>
+                <div className="mono" style={{ fontSize: 11, opacity: 0.65, marginTop: 6 }}>{r.cipherHash}</div>
+                {r.anomalyFlag && <div style={{ color: '#F1DCA6', fontSize: 12, marginTop: 6 }}>⚠ {r.anomalyFlag}</div>}
+              </div>
+            );
+          })}
         </div>
 
-        <div className={`hall-lock-stage ${unlocked ? 'is-unlocked' : ''}`}>
-          <img src={lockUrl} alt="金锁" width={260} style={{ opacity: 0.35 }} />
-        </div>
+        {/* 恢复 v0.2 报价对比线（红线最高限价） */}
+        {records.length > 0 && (
+          <div style={{ marginTop: 28 }}>
+            <div className="eyebrow" style={{ color: 'var(--gold)', marginBottom: 12 }}>
+              PRICE COMPARISON TRACK · 唱标报价对比线（红线控制价 ¥ {ceilingWan.toFixed(2)} 万）
+            </div>
+            <div style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '12px 0' }}>
+              {records.map((r: any) => {
+                const pct = priceToPct(r.quoteWan);
+                const overLimit = r.quoteWan > ceilingWan;
+                return (
+                  <div key={`trk-${r.id}`} className="quote-track">
+                    <span style={{ fontSize: 'var(--t-sm)' }}>{r.bidderName}</span>
+                    <div className="quote-line">
+                      <span className="limit" style={{ left: `${limitPct}%` }} title={`最高限价：¥ ${ceilingWan.toFixed(2)} 万`} />
+                      <i style={{ left: `${pct}%`, background: overLimit ? 'var(--seal)' : 'var(--gold)' }} title={`${r.bidderName}：¥ ${r.quoteWan.toFixed(2)} 万`} />
+                    </div>
+                    <span className="num" style={{ textAlign: 'right', fontSize: 'var(--t-sm)', color: overLimit ? 'var(--seal)' : 'var(--gold-hi)' }}>
+                      ¥ {r.quoteWan.toFixed(2)} 万
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* 开标唱标一览表 */}
+        {records.length > 0 && (
+          <div style={{ marginTop: 24 }}>
+            <div className="eyebrow" style={{ color: 'var(--gold)', marginBottom: 10 }}>
+              OPENING RECORD LEDGER · 开标唱标一览表
+            </div>
+            <table className="tbl">
+              <thead>
+                <tr><th>投标单位</th><th>签到时间</th><th>密文指纹</th><th className="r">投标报价（万元）</th><th className="r">限价核验</th></tr>
+              </thead>
+              <tbody>
+                {records.map((r: any) => {
+                  const isBest = r.preliminaryPass && r.quoteWan === lowestValidPrice;
+                  const overLimit = r.quoteWan > ceilingWan;
+                  return (
+                    <tr key={`row-${r.id}`} className={isBest ? 'best' : overLimit ? 'risk' : undefined}>
+                      <td style={{ fontWeight: 500 }}>{r.bidderName}</td>
+                      <td className="num">{r.signInTime}</td>
+                      <td className="mono" style={{ fontSize: 'var(--t-xs)', opacity: 0.72 }}>{r.cipherHash}</td>
+                      <td className="r num">{r.quoteWan.toFixed(2)}</td>
+                      <td className="r">
+                        {isBest && <Seal>推荐基准价</Seal>}
+                        {!isBest && !overLimit && <Dot status="ok">有效报价</Dot>}
+                        {overLimit && <Seal>超控制价</Seal>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="panel row-actions" style={{ marginTop: 22 }}>
@@ -520,25 +676,116 @@ export function AgencyOpeningPage() {
   );
 }
 
-/* ===== 7. 清标风控 /a/collusion（《实施条例》第40条六种情形）===== */
+/* ===== 7. 清标风控 /a/collusion（《实施条例》第40条 + 关联图谱 + 同步滚动 Diff）===== */
 export function AgencyCollusionPage() {
   const [data, setData] = useState<any>(null);
+  const diffLeftRef = useRef<HTMLDivElement | null>(null);
+  const diffRightRef = useRef<HTMLDivElement | null>(null);
+  const syncingScrollRef = useRef(false);
 
   useEffect(() => {
     apiFetch('/a/collusion/prj_001').then(setData);
   }, []);
 
+  const handleSyncScroll = (source: 'left' | 'right') => {
+    if (syncingScrollRef.current) return;
+    syncingScrollRef.current = true;
+    const from = source === 'left' ? diffLeftRef.current : diffRightRef.current;
+    const to = source === 'left' ? diffRightRef.current : diffLeftRef.current;
+    if (from && to) to.scrollTop = from.scrollTop;
+    window.requestAnimationFrame(() => {
+      syncingScrollRef.current = false;
+    });
+  };
+
   return (
     <WorkspaceShell ws="agency">
-      <div className="head">
+      <div className="head compliance-head">
         <div>
           <span className="eyebrow">ARTICLE 40 · COLLUSION RISK CONTROL (AGENCY ONLY)</span>
           <h1>清标与<em>防串标风控</em></h1>
           <p>仅对招采端 A_PM / A_ADMIN 开放；严格对照《招标投标法实施条例》第四十条六种法定情形输出“证据—法条—结论”。</p>
         </div>
+        <div className="compliance-head-right">
+          <div className="compliance-head-art">
+            <img src={complianceGlanceUrl} alt="惊鸿一瞥 · 合规稽核插画" />
+          </div>
+        </div>
       </div>
 
-      <table className="tbl" style={{ marginTop: 22 }}>
+      {/* 恢复 v0.2 防串标关联拓扑图 + 指纹证据表 */}
+      <div className="collusion-grid" style={{ marginTop: 22 }}>
+        <div className="panel">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <div>
+              <div className="eyebrow">Collusion Relation Graph · 投标人异常关联图谱</div>
+              <h3 style={{ font: '700 var(--t-lg)/1.4 var(--f-display)', marginTop: 4 }}>4 家投标单位元数据交叉稽核</h3>
+            </div>
+            <Seal>检出高危关联</Seal>
+          </div>
+          <svg viewBox="0 0 460 270" style={{ width: '100%', height: 250, display: 'block', background: 'var(--paper)' }}>
+            <line x1="0" y1="135" x2="460" y2="135" stroke="rgba(21,18,15,.06)" />
+            <line x1="230" y1="0" x2="230" y2="270" stroke="rgba(21,18,15,.06)" />
+            {COLLUSION_EDGES.map((edge) => {
+              const fromNode = COLLUSION_NODES.find((n) => n.id === edge.from)!;
+              const toNode = COLLUSION_NODES.find((n) => n.id === edge.to)!;
+              const mx = (fromNode.x + toNode.x) / 2;
+              const my = (fromNode.y + toNode.y) / 2;
+              return (
+                <g key={`${edge.from}-${edge.to}`}>
+                  <line
+                    x1={fromNode.x}
+                    y1={fromNode.y}
+                    x2={toNode.x}
+                    y2={toNode.y}
+                    stroke={edge.suspicious ? '#C8321C' : 'rgba(21,18,15,.18)'}
+                    strokeWidth={edge.suspicious ? 2 : 1}
+                    strokeDasharray={edge.suspicious ? undefined : '4 4'}
+                  />
+                  {edge.suspicious && (
+                    <g transform={`translate(${mx - 110}, ${my - 26})`}>
+                      <rect width="236" height="40" fill="#F8F5ED" stroke="#C8321C" strokeWidth="1" />
+                      <text x="8" y="16" fontSize="10" fill="#C8321C" fontFamily="JetBrains Mono, monospace">异常关联：A ↔ C</text>
+                      <text x="8" y="31" fontSize="10" fill="#15120F">PDF Author 一致 (Admin_PC09) + 同 C 段 IP</text>
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+            {COLLUSION_NODES.map((node) => (
+              <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
+                <rect x="-5" y="-5" width="10" height="10" fill={node.flagged ? '#C8321C' : '#15120F'} />
+                <text x="0" y="-14" textAnchor="middle" fontSize="12" fontWeight="700" fill={node.flagged ? '#C8321C' : '#15120F'} fontFamily="Noto Serif SC, serif">
+                  {node.shortCode} · {node.bidderName}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </div>
+
+        <section className="panel stack-sm">
+          <span className="eyebrow">FILE METADATA & DEPOSIT ACCOUNT MATRIX</span>
+          <h3>投标人文件元数据与保证金账户比对</h3>
+          <table className="tbl">
+            <thead>
+              <tr><th>投标人</th><th>文件作者</th><th>上传 IP</th><th>保证金来源账号</th></tr>
+            </thead>
+            <tbody>
+              {(data?.bidders ?? []).map((b: any) => (
+                <tr key={b.id}>
+                  <td><strong>{b.name}</strong></td>
+                  <td className="mono">{b.metadata.author}</td>
+                  <td className="mono">{b.metadata.ip}</td>
+                  <td className="mono">{b.metadata.depositAccount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      {/* 法条结论表 */}
+      <table className="tbl" style={{ marginTop: 24 }}>
         <thead>
           <tr><th>情形编号</th><th>证据摘要</th><th>法定依据</th><th>风控结论</th></tr>
         </thead>
@@ -561,26 +808,61 @@ export function AgencyCollusionPage() {
         </tbody>
       </table>
 
-      <section className="panel stack-sm" style={{ marginTop: 24 }}>
-        <span className="eyebrow">FILE METADATA & DEPOSIT ACCOUNT MATRIX</span>
-        <h3>投标人文件元数据与保证金账户比对</h3>
-        <table className="tbl">
-          <thead>
-            <tr><th>投标人</th><th>文件作者</th><th>上传 IP</th><th>委托代理人</th><th>保证金来源账号</th></tr>
-          </thead>
-          <tbody>
-            {(data?.bidders ?? []).map((b: any) => (
-              <tr key={b.id}>
-                <td><strong>{b.name}</strong></td>
-                <td className="mono">{b.metadata.author}</td>
-                <td className="mono">{b.metadata.ip}</td>
-                <td>{b.metadata.agentName}</td>
-                <td className="mono">{b.metadata.depositAccount}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      {/* 恢复 v0.2 双栏文本雷同度 Diff 对比器（同步滚动） */}
+      <div style={{ marginTop: 28 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 12, flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <div className="eyebrow">Text Plagiarism Diff · 双栏文本雷同度同步核查</div>
+            <div style={{ fontSize: 'var(--t-sm)', color: 'var(--ink-2)', marginTop: 4 }}>
+              自动剥离招标文件共有模板条款，精准捕获非公有技术描述与异常一致错别字
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 24, alignItems: 'baseline' }}>
+            <div>
+              <span className="eyebrow">整体文字相似度</span>
+              <div className="num" style={{ fontSize: 28, color: 'var(--seal)', fontWeight: 500 }}>
+                {DIFF_COMPARISON.overallSimilarity}%
+                <span style={{ fontSize: 'var(--t-xs)', marginLeft: 6 }}>（超 60% 朱色预警）</span>
+              </div>
+            </div>
+            <div>
+              <span className="eyebrow">去模板净相似度</span>
+              <div className="num" style={{ fontSize: 24, color: 'var(--ink)' }}>
+                {DIFF_COMPARISON.netSimilarity}%
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="diff">
+          <div>
+            <div className="diff-head">
+              <strong style={{ fontSize: 'var(--t-sm)' }}>{DIFF_COMPARISON.bidderA}</strong>
+              <Seal>异常样本 A</Seal>
+            </div>
+            <div ref={diffLeftRef} className="diff-body" onScroll={() => handleSyncScroll('left')}>
+              {DIFF_COMPARISON.segmentsA.map((seg, i) => (
+                <p key={i} style={{ marginBottom: 14 }}>
+                  {seg.matched ? <mark title={seg.note}>{seg.text}</mark> : seg.text}
+                </p>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="diff-head">
+              <strong style={{ fontSize: 'var(--t-sm)' }}>{DIFF_COMPARISON.bidderB}</strong>
+              <Seal>异常样本 C</Seal>
+            </div>
+            <div ref={diffRightRef} className="diff-body" onScroll={() => handleSyncScroll('right')}>
+              {DIFF_COMPARISON.segmentsB.map((seg, i) => (
+                <p key={i} style={{ marginBottom: 14 }}>
+                  {seg.matched ? <mark title={seg.note}>{seg.text}</mark> : seg.text}
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </WorkspaceShell>
   );
 }
